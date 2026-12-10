@@ -22,31 +22,31 @@ const API_URL = "http://127.0.0.1:8001";
 
 const suggestions = [
   {
-    icon: "🎣",
-    title: "Detect phishing",
-    text: "How can I identify a phishing message?",
+    icon: "🏦",
+    title: "Banking message check",
+    text: "I received a message claiming to be from my bank. What warning signs should I check?",
   },
   {
-    icon: "💳",
-    title: "UPI safety",
-    text: "How do UPI scams work?",
+    icon: "💸",
+    title: "UPI payment safety",
+    text: "Someone sent me a UPI collect request. How can I verify whether it is legitimate?",
   },
   {
-    icon: "🔐",
-    title: "Secure my accounts",
-    text: "How can I secure my social media accounts?",
+    icon: "💼",
+    title: "Check a job offer",
+    text: "I received an internship offer. How can I identify recruitment scam warning signs?",
   },
   {
-    icon: "🚨",
-    title: "Clicked a suspicious link",
-    text: "What should I do if I clicked a suspicious link?",
+    icon: "🧾",
+    title: "Registration fee request",
+    text: "A recruiter is asking me to pay a registration fee. What should I do?",
   },
 ];
 
 const welcomeMessage = {
   role: "assistant",
   content:
-    "Hey there! 👋 I'm **CyberShield AI**.\n\nYour personal digital safety companion. Ask me about suspicious messages, online scams, privacy, or anything that feels unsafe online.\n\n**What would you like to investigate today?**",
+    "Welcome to **CyberShield AI**.\n\nI focus on two areas: **Banking & Financial Security** and **Employment & Recruitment Security**. I can help you examine suspicious messages, understand warning signs and decide what to do next.\n\n**What would you like to check?**",
 };
 
 function ChatMessage({ message, index }) {
@@ -214,7 +214,7 @@ export default function Assistant() {
       {
         role: "assistant",
         content:
-          "Fresh start! ✨\n\nWhat would you like to investigate today?",
+          "Let's start fresh.\n\nI can help with **banking and financial scams** or **employment and recruitment scams**. What would you like to check?",
       },
     ]);
     setError("");
@@ -234,7 +234,7 @@ export default function Assistant() {
         </div>
 
         <span className="section-eyebrow">
-          INTELLIGENT CYBERSECURITY SUPPORT
+          BANKING & EMPLOYMENT FRAUD AWARENESS
         </span>
 
         <h1>
@@ -242,19 +242,19 @@ export default function Assistant() {
         </h1>
 
         <p>
-          Understand digital threats. Get practical answers.
-          Make smarter decisions online.
+          Get clear guidance on suspicious bank messages, payment requests,
+          job offers and recruitment scams.
         </p>
 
         <div className="assistant-heading-badges">
           <span>
-            <Zap size={13} /> AI Powered
+            <Zap size={13} /> Banking security
           </span>
           <span>
-            <ShieldCheck size={13} /> Security Focused
+            <ShieldCheck size={13} /> Employment safety
           </span>
           <span>
-            <MessageCircle size={13} /> Conversational
+            <MessageCircle size={13} /> Practical next steps
           </span>
         </div>
       </motion.div>
@@ -412,7 +412,7 @@ export default function Assistant() {
               onChange={(e) => setInput(e.target.value)}
               onFocus={() => setFocused(true)}
               onBlur={() => setFocused(false)}
-              placeholder="Ask CyberShield anything..."
+              placeholder="Ask about a bank message, payment request or job offer..."
               disabled={loading}
             />
 

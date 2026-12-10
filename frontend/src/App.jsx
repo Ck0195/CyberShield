@@ -35,7 +35,7 @@ import {
 import { supabase } from "./supabase";
 import "./App.css";
 
-const API_URL = "http://127.0.0.1:8001";
+const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8001";
 
 // ---------------- HISTORY ----------------
 
@@ -178,6 +178,7 @@ function App() {
   const [mobileMenu, setMobileMenu] = useState(false);
 
   const [scamText, setScamText] = useState("");
+  const [scamDomain, setScamDomain] = useState("banking");
   const [scamResult, setScamResult] = useState(null);
   const [scamLoading, setScamLoading] = useState(false);
   const [scamError, setScamError] = useState("");
@@ -187,27 +188,11 @@ function App() {
   const [urlLoading, setUrlLoading] = useState(false);
   const [urlError, setUrlError] = useState("");
 
-  const [appName, setAppName] = useState("");
-  const [selectedPermissions, setSelectedPermissions] = useState([]);
-  const [permissionResult, setPermissionResult] = useState(null);
-  const [permissionLoading, setPermissionLoading] = useState(false);
-  const [permissionError, setPermissionError] = useState("");
 
   const [scenarioIndex, setScenarioIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState(null);
   const [score, setScore] = useState(0);
 
-  const permissions = [
-    "Camera",
-    "Microphone",
-    "Location",
-    "Contacts",
-    "SMS",
-    "Call Logs",
-    "Storage",
-    "Calendar",
-    "Phone",
-  ];
 
   const navigate = (tool) => {
     setActiveTool(tool);
@@ -228,7 +213,7 @@ function App() {
       const response = await fetch(`${API_URL}/api/analyze-scam`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: scamText }),
+        body: JSON.stringify({ message: scamText, domain: scamDomain }),
       });
 
       const data = await response.json();
@@ -281,60 +266,6 @@ function App() {
     }
   }
 
-  // ---------------- PERMISSION ANALYZER ----------------
-
-  async function analyzePermissions() {
-    if (!appName.trim() || selectedPermissions.length === 0) return;
-
-    setPermissionLoading(true);
-    setPermissionError("");
-    setPermissionResult(null);
-
-    try {
-      const response = await fetch(
-        `${API_URL}/api/analyze-permissions`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            app_name: appName,
-            permissions: selectedPermissions,
-          }),
-        }
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.detail || "Permission analysis failed.");
-      }
-
-      setPermissionResult(data);
-
-      await saveAnalysis(
-        "Permission Analyzer",
-        `${appName} - ${selectedPermissions.join(", ")}`,
-        data
-      );
-    } catch (error) {
-      setPermissionError(
-        error.message || "Unable to connect to the server."
-      );
-    } finally {
-      setPermissionLoading(false);
-    }
-  }
-
-  // ---------------- PERMISSIONS ----------------
-
-  function togglePermission(permission) {
-    setSelectedPermissions((previous) =>
-      previous.includes(permission)
-        ? previous.filter((item) => item !== permission)
-        : [...previous, permission]
-    );
-  }
-
   // ---------------- SIMULATOR ----------------
 
   function answerScenario(index) {
@@ -362,7 +293,6 @@ function App() {
     { id: "home", label: "Home" },
     { id: "scam", label: "Scam Analyzer" },
     { id: "url", label: "URL Checker" },
-    { id: "permissions", label: "App Permissions" },
     { id: "simulator", label: "Scam Simulator" },
     { id: "academy", label: "Cyber Academy" },
     { id: "assistant", label: "AI Assistant" },
@@ -416,7 +346,7 @@ function App() {
           <ToolLayout
             eyebrow="AI-POWERED ANALYSIS"
             title="Scam Analyzer"
-            description="Understand suspicious messages before you take action."
+            description="Specialized AI awareness analysis for banking and recruitment-related scams."
             icon={<MessageSquareWarning size={25} />}
           >
             <div className="tool-panel scam-tool-panel">
@@ -431,6 +361,27 @@ function App() {
                 <span className="input-security-badge">
                   <Lock size={13} /> Private analysis
                 </span>
+              </div>
+
+              <div className="domain-selector" role="group" aria-label="Choose analysis domain">
+                <button
+                  type="button"
+                  className={scamDomain === "banking" ? "domain-option selected" : "domain-option"}
+                  onClick={() => { setScamDomain("banking"); setScamResult(null); }}
+                >
+                  <span className="domain-option-icon">₹</span>
+                  <span><strong>Banking & Finance</strong><small>UPI, OTP, bank alerts and payment fraud</small></span>
+                  {scamDomain === "banking" && <CheckCircle2 size={18} />}
+                </button>
+                <button
+                  type="button"
+                  className={scamDomain === "employment" ? "domain-option selected" : "domain-option"}
+                  onClick={() => { setScamDomain("employment"); setScamResult(null); }}
+                >
+                  <span className="domain-option-icon"><GraduationCap size={20} /></span>
+                  <span><strong>Employment & Recruitment</strong><small>Fake jobs, internships and registration fees</small></span>
+                  {scamDomain === "employment" && <CheckCircle2 size={18} />}
+                </button>
               </div>
 
               <textarea
@@ -536,84 +487,6 @@ function App() {
           </ToolLayout>
         )}
 
-        {/* PERMISSION ANALYZER */}
-
-        {activeTool === "permissions" && (
-          <ToolLayout
-            eyebrow="APP PRIVACY"
-            title="Permission Analyzer"
-            description="Understand what app permissions could mean for your privacy."
-            icon={<Smartphone size={25} />}
-          >
-            <div className="tool-panel">
-              <label>Application name</label>
-
-              <input
-                value={appName}
-                onChange={(e) => setAppName(e.target.value)}
-                placeholder="Enter application name"
-              />
-
-              <label className="permission-heading">
-                Select the permissions requested by this app
-              </label>
-
-              <div className="permission-grid">
-                {permissions.map((permission) => (
-                  <button
-                    key={permission}
-                    className={`permission-option ${
-                      selectedPermissions.includes(permission)
-                        ? "selected"
-                        : ""
-                    }`}
-                    onClick={() => togglePermission(permission)}
-                  >
-                    <span>
-                      {selectedPermissions.includes(permission) ? (
-                        <CheckCircle2 size={17} />
-                      ) : (
-                        <Lock size={17} />
-                      )}
-                    </span>
-                    {permission}
-                  </button>
-                ))}
-              </div>
-
-              <button
-                className="primary-button"
-                onClick={analyzePermissions}
-                disabled={
-                  permissionLoading ||
-                  !appName.trim() ||
-                  selectedPermissions.length === 0
-                }
-              >
-                {permissionLoading
-                  ? "Analyzing..."
-                  : "Analyze Permissions"}
-                <ArrowRight size={17} />
-              </button>
-
-              {permissionError && (
-                <ErrorBox message={permissionError} />
-              )}
-
-              {permissionResult && (
-                <ResultBox
-                  title="Permission Analysis"
-                  data={permissionResult}
-                />
-              )}
-
-              <p className="tool-disclaimer">
-                This is an educational permission assessment, not malware detection.
-              </p>
-            </div>
-          </ToolLayout>
-        )}
-
         {/* SCAM SIMULATOR */}
 
         {activeTool === "simulator" && (
@@ -668,7 +541,7 @@ function App() {
 
                     <div className="simulator-score">
                       <Zap size={16} />
-                      {score} points
+                      {score} correct
                     </div>
                   </div>
 
@@ -1278,49 +1151,36 @@ function HomePage({ navigate }) {
   const features = [
     {
       icon: <MessageSquareWarning />,
-      title: "AI Scam Analyzer",
-      description:
-        "Analyze suspicious messages and understand potential scam indicators.",
+      title: "Banking Scam Analyzer",
+      description: "Review suspicious bank alerts, UPI requests, OTP messages and payment links.",
       action: "scam",
-      tag: "AI POWERED",
+      tag: "BANKING SECURITY",
     },
     {
       icon: <LinkIcon />,
       title: "URL Safety Checker",
-      description:
-        "Inspect suspicious links for common signs of malicious websites.",
+      description: "Inspect links commonly shared in banking and recruitment messages.",
       action: "url",
       tag: "LINK SECURITY",
     },
     {
-      icon: <Smartphone />,
-      title: "Permission Analyzer",
-      description:
-        "Understand how application permissions may affect your privacy.",
-      action: "permissions",
-      tag: "APP PRIVACY",
-    },
-    {
       icon: <MessageSquareWarning />,
       title: "Scam Simulator",
-      description:
-        "Practice identifying phishing, UPI and social engineering scams.",
+      description: "Practice decisions in realistic banking and job scam situations.",
       action: "simulator",
       tag: "INTERACTIVE",
     },
     {
       icon: <GraduationCap />,
       title: "Cyber Academy",
-      description:
-        "Build practical cybersecurity knowledge through learning modules.",
+      description: "Learn to recognize financial fraud and fake recruitment offers through interactive lessons.",
       action: "academy",
       tag: "LEARN",
     },
     {
       icon: <Bot />,
       title: "CyberShield AI Assistant",
-      description:
-        "Get AI guidance about suspicious activity and digital safety.",
+      description: "Get practical guidance about banking and employment-related suspicious activity.",
       action: "assistant",
       tag: "GEMINI AI",
     },
@@ -1347,9 +1207,8 @@ function HomePage({ navigate }) {
             </h1>
 
             <p>
-              Recognize digital threats. Understand online risks.
-              Make smarter decisions with AI-powered cybersecurity
-              awareness.
+              Focused protection against banking fraud and fake recruitment offers.
+              Understand suspicious messages before you act.
             </p>
 
             <div className="hero-actions">
@@ -1404,10 +1263,9 @@ function HomePage({ navigate }) {
       <section className="features-section">
         <div className="section-heading">
           <span className="section-eyebrow">THE CYBERSHIELD ECOSYSTEM</span>
-          <h2>One platform. Smarter protection.</h2>
+          <h2>Focused on the scams that matter.</h2>
           <p>
-            Practical tools designed to help you recognize and understand
-            common digital threats.
+            Focused tools for two everyday risks: financial fraud and recruitment scams.
           </p>
         </div>
 
@@ -1541,118 +1399,118 @@ function ErrorBox({ message }) {
 // ---------------- CYBER ACADEMY ----------------
 
 function AcademyPage() {
-  const lessons = [
+  const modules = [
     {
-      number: "01",
-      title: "Recognizing Phishing",
-      description:
-        "Learn how fake emails, messages and websites attempt to steal information.",
-      points: [
-        "Check the sender's identity.",
-        "Watch for urgent or threatening language.",
-        "Avoid unexpected links and attachments.",
-        "Verify requests through official channels.",
+      domain: "BANKING & FINANCIAL SECURITY",
+      title: "Protect your money",
+      subtitle: "Recognize UPI, OTP, payment and bank impersonation scams.",
+      icon: <ShieldCheck size={22} />,
+      lessons: [
+        { title: "UPI requests and QR codes", body: "A UPI PIN authorizes a payment from your account. You do not enter your PIN to receive money. Be cautious of unexpected collect requests and QR codes that ask you to pay.", tips: ["Never enter your UPI PIN to receive money.", "Verify the recipient and amount before approving.", "Do not scan an unexpected QR code to claim a prize or refund."] },
+        { title: "Fake bank alerts and OTP theft", body: "Scammers may impersonate a bank and create urgency around account blocking, KYC updates or suspicious transactions. A message alone cannot prove that the sender is your bank.", tips: ["Never share an OTP, PIN or password.", "Open your bank's official app directly instead of using message links.", "Call the number published on your bank's official website or card."] },
+        { title: "Fake customer support", body: "Fraudsters may pose as support staff and ask you to install remote-access apps, share OTPs or reveal card details. Genuine support should not need your secret authentication codes.", tips: ["End unexpected calls asking for OTPs or PINs.", "Find support details independently.", "Never install remote-access software at a stranger's request."] },
       ],
+      challenge: {
+        question: "A stranger says they sent you money and asks you to scan a QR code and enter your UPI PIN to receive it. What should you do?",
+        options: ["Scan it and enter my PIN", "Do not scan it; verify the payment in my official UPI app", "Share my OTP first"],
+        correct: 1,
+        explanation: "A UPI PIN is used to authorize money leaving your account, not to receive money. Check transactions only in your official payment app."
+      }
     },
     {
-      number: "02",
-      title: "UPI and Payment Safety",
-      description:
-        "Understand common digital payment tricks and how to avoid them.",
-      points: [
-        "Never share your UPI PIN.",
-        "A PIN is required to send money, not receive it.",
-        "Verify payment requests before approving.",
-        "Do not trust unexpected prize claims.",
+      domain: "EMPLOYMENT & RECRUITMENT SECURITY",
+      title: "Verify opportunities before you apply",
+      subtitle: "Identify fake internships, job offers and recruitment fee traps.",
+      icon: <GraduationCap size={22} />,
+      lessons: [
+        { title: "Fake internship and job offers", body: "Scammers may impersonate well-known companies, send unofficial offer letters or promise unusually high pay for very little work. A professional-looking message is not proof of a real vacancy.", tips: ["Check the vacancy on the company's official careers page.", "Verify the recruiter's email domain and identity independently.", "Be cautious of guaranteed selection without a meaningful process."] },
+        { title: "Registration fee and task scams", body: "A job offer that requires payment to unlock work, training, tasks or salary is a major warning sign. Some task scams begin with small rewards before demanding larger deposits.", tips: ["Do not pay to secure a job or release earnings.", "Avoid sending money to personal UPI IDs for recruitment.", "Research the company using sources independent of the message."] },
+        { title: "Fake offer letters and data requests", body: "Fraudulent recruiters may request identity documents, bank details or payment before a role is verified. Share sensitive documents only through a verified, legitimate hiring process.", tips: ["Confirm the role through the company's official website.", "Do not share banking credentials, OTPs or UPI PINs.", "Question pressure to act immediately or keep the offer secret."] },
       ],
-    },
-    {
-      number: "03",
-      title: "Password and Account Security",
-      description: "Build stronger account protection habits.",
-      points: [
-        "Use unique passwords for important accounts.",
-        "Enable multi-factor authentication.",
-        "Never share OTPs.",
-        "Avoid logging in through unknown links.",
-      ],
-    },
-    {
-      number: "04",
-      title: "Safe App Permissions",
-      description:
-        "Understand how apps access information on your device.",
-      points: [
-        "Review permissions before granting access.",
-        "Question permissions unrelated to an app's purpose.",
-        "Remove unnecessary permissions.",
-        "Install apps from trusted sources.",
-      ],
-    },
+      challenge: {
+        question: "You receive an internship offer with a high stipend, but the recruiter asks for a refundable registration fee before issuing the offer letter. What is safest?",
+        options: ["Pay because the fee is refundable", "Send the money after asking for an ID card", "Do not pay; verify the vacancy and recruiter through official company channels"],
+        correct: 2,
+        explanation: "An upfront fee to secure an internship is a significant warning sign. Verify the opportunity independently and do not send money to the recruiter."
+      }
+    }
   ];
 
-  const [expanded, setExpanded] = useState(0);
+  const [activeDomain, setActiveDomain] = useState(0);
+  const [expandedLesson, setExpandedLesson] = useState("0-0");
+  const [answers, setAnswers] = useState({});
+  const active = modules[activeDomain];
+  const chosenAnswer = answers[activeDomain];
 
   return (
     <ToolLayout
       eyebrow="CYBERSECURITY KNOWLEDGE HUB"
       title="Cyber Academy"
-      description="Small lessons. Smarter digital habits. Safer online experiences."
+      description="Learn to recognize banking fraud and recruitment scams through practical lessons and decision-based challenges."
       icon={<GraduationCap size={25} />}
     >
-      <div className="academy-container">
+      <div className="academy-container academy-redesign">
         <div className="academy-intro">
           <div>
-            <span className="section-eyebrow">YOUR LEARNING PATH</span>
-            <h3>Build your cyber awareness</h3>
-            <p>
-              Explore these short lessons to strengthen your everyday
-              online safety habits.
-            </p>
+            <span className="section-eyebrow">PRACTICAL DIGITAL SAFETY</span>
+            <h3>Learn the signs. Make safer decisions.</h3>
+            <p>Choose a learning track, explore short lessons and test your judgement with a realistic scenario. No competition—just practical learning.</p>
           </div>
-
-          <div className="academy-icon">
-            <GraduationCap size={35} />
-          </div>
+          <div className="academy-icon"><GraduationCap size={35} /></div>
         </div>
 
-        <div className="academy-lessons">
-          {lessons.map((lesson, index) => (
-            <div className="academy-lesson" key={lesson.number}>
-              <button
-                className="academy-lesson-header"
-                onClick={() =>
-                  setExpanded(expanded === index ? -1 : index)
-                }
-              >
-                <span className="lesson-number">{lesson.number}</span>
-
-                <span className="lesson-title">
-                  <strong>{lesson.title}</strong>
-                  <small>{lesson.description}</small>
-                </span>
-
-                <ChevronRight
-                  className={expanded === index ? "rotated" : ""}
-                  size={20}
-                />
-              </button>
-
-              {expanded === index && (
-                <div className="academy-lesson-content">
-                  <ul>
-                    {lesson.points.map((point, pointIndex) => (
-                      <li key={pointIndex}>
-                        <CheckCircle2 size={16} />
-                        {point}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
+        <div className="academy-track-switch" role="tablist" aria-label="Learning tracks">
+          {modules.map((module, index) => (
+            <button key={module.domain} role="tab" aria-selected={activeDomain === index} className={activeDomain === index ? "academy-track active" : "academy-track"} onClick={() => { setActiveDomain(index); setExpandedLesson(`${index}-0`); }}>
+              {module.icon}<span>{index === 0 ? "Banking & Finance" : "Employment & Jobs"}</span><ChevronRight size={16} />
+            </button>
           ))}
         </div>
+
+        <motion.section key={activeDomain} className="academy-track-panel" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+          <div className="academy-track-heading">
+            <span className="section-eyebrow">{active.domain}</span>
+            <h3>{active.title}</h3>
+            <p>{active.subtitle}</p>
+          </div>
+          <div className="academy-lesson-list">
+            {active.lessons.map((lesson, index) => {
+              const key = `${activeDomain}-${index}`;
+              const isOpen = expandedLesson === key;
+              return (
+                <article className={`academy-lesson-card ${isOpen ? "open" : ""}`} key={lesson.title}>
+                  <button className="academy-lesson-header" aria-expanded={isOpen} onClick={() => setExpandedLesson(isOpen ? "" : key)}>
+                    <span className="lesson-number">0{index + 1}</span>
+                    <span className="lesson-title"><strong>{lesson.title}</strong><small>{isOpen ? "Lesson expanded" : "Open this lesson"}</small></span>
+                    <ChevronRight className={isOpen ? "rotated" : ""} size={20} />
+                  </button>
+                  {isOpen && (
+                    <motion.div className="academy-lesson-content" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }}>
+                      <p>{lesson.body}</p>
+                      <h4>What you should do</h4>
+                      <ul>{lesson.tips.map((tip, tipIndex) => <li key={tipIndex}><CheckCircle2 size={16} />{tip}</li>)}</ul>
+                    </motion.div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+
+          <section className="academy-challenge">
+            <div className="academy-challenge-top"><span className="section-eyebrow">KNOWLEDGE CHECK</span><span className="challenge-label"><ClipboardCheck size={14} /> Scenario challenge</span></div>
+            <h3>What would you do?</h3>
+            <p>{active.challenge.question}</p>
+            <div className="academy-challenge-options">
+              {active.challenge.options.map((option, index) => {
+                const answered = chosenAnswer !== undefined;
+                const correct = index === active.challenge.correct;
+                const selected = chosenAnswer === index;
+                return <button key={option} className={`academy-challenge-option ${answered && correct ? "correct" : ""} ${answered && selected && !correct ? "incorrect" : ""}`} disabled={answered} onClick={() => setAnswers((prev) => ({ ...prev, [activeDomain]: index }))}><span>{String.fromCharCode(65 + index)}</span>{option}{answered && correct && <CheckCircle2 size={17} />}{answered && selected && !correct && <XCircle size={17} />}</button>;
+              })}
+            </div>
+            {chosenAnswer !== undefined && <motion.div className="academy-challenge-feedback" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}><strong>{chosenAnswer === active.challenge.correct ? "That's the safer choice." : "Let's review the safer response."}</strong><p>{active.challenge.explanation}</p><button className="text-button" onClick={() => setAnswers((prev) => { const next = { ...prev }; delete next[activeDomain]; return next; })}>Try the scenario again <RefreshCw size={14} /></button></motion.div>}
+          </section>
+        </motion.section>
       </div>
     </ToolLayout>
   );
