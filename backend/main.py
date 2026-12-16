@@ -123,7 +123,19 @@ def extract_json(text: str):
     )
 
 
+def safe_list(value, limit=10):
+    if not isinstance(value, list):
+        return []
+
+    return [
+        str(item).strip()
+        for item in value
+        if isinstance(item, (str, int, float)) and str(item).strip()
+    ][:limit]
+
+
 def normalize_scam_result(data: dict):
+
     allowed_levels = [
         "LOW", "MEDIUM", "HIGH", "CRITICAL", "INCONCLUSIVE"
     ]
@@ -143,16 +155,6 @@ def normalize_scam_result(data: dict):
         "INCONCLUSIVE": 0
     }
 
-    def safe_list(value):
-        if not isinstance(value, list):
-            return []
-
-        return [
-            str(item).strip()
-            for item in value
-            if str(item).strip()
-        ][:10]
-
     category = str(
         data.get("category", "Uncertain")
     )[:100]
@@ -160,7 +162,7 @@ def normalize_scam_result(data: dict):
     explanation = str(
         data.get(
             "explanation",
-            "Insufficient evidence to assess this message."
+            "There is insufficient evidence to assess this message."
         )
     )[:1000]
 
@@ -176,23 +178,50 @@ def normalize_scam_result(data: dict):
         data.get("recommended_actions")
     )
 
+    safer_alternatives = safe_list(
+        data.get("safer_alternatives")
+    )
+
+    if_already_acted = safe_list(
+        data.get("if_already_acted")
+    )
+
     verdict = str(
         data.get(
             "verdict",
-            "Verify the message independently if necessary."
+            "Verify important requests independently."
         )
     )[:1000]
 
     if not recommended_actions:
         recommended_actions = [
-            "Do not share passwords, OTPs or UPI PINs.",
-            "Verify important requests through official channels."
+            "Verify the communication through the organisation's official channel."
+        ]
+
+    if not safer_alternatives:
+        safer_alternatives = [
+            "Use the organisation's official website, application or verified contact number."
+        ]
+
+    if not if_already_acted:
+        if_already_acted = [
+            "If you have shared sensitive information or made a payment, contact the relevant organisation immediately."
         ]
 
     if not warning_signs:
         warning_signs = [
             "No specific warning signs could be confidently identified."
         ]
+
+    # Combine practical guidance into the existing frontend field.
+    # This means the current App.jsx can display the new advice
+    # without breaking its existing result component.
+
+    complete_actions = (
+        ["WHAT TO DO NOW"] + recommended_actions
+        + ["SAFER ALTERNATIVE"] + safer_alternatives
+        + ["IF YOU HAVE ALREADY ACTED"] + if_already_acted
+    )
 
     return {
         "risk_level": risk_level,
@@ -202,45 +231,51 @@ def normalize_scam_result(data: dict):
         "explanation": explanation,
         "suspicious_phrases": suspicious_phrases,
         "warning_signs": warning_signs,
-        "recommended_actions": recommended_actions,
+        "recommended_actions": complete_actions,
+        "safer_alternatives": safer_alternatives,
+        "if_already_acted": if_already_acted,
         "verdict": verdict,
         "disclaimer": (
-            "This is an AI-generated awareness assessment, "
-            "not a probability or guarantee of fraud. "
-            "Always independently verify suspicious communications."
+            "AI-generated awareness assessment. This is not a guarantee "
+            "of fraud or safety. Verify important communications independently."
         )
     }
 
 
 def create_scam_markdown(result: dict):
-    phrases = result["suspicious_phrases"]
-    warnings = result["warning_signs"]
-    actions = result["recommended_actions"]
 
     return f"""
-## 🚨 Risk Assessment
+## Risk Assessment
 
 **Risk Level:** {result["risk_level"]}
 
 {result["explanation"]}
 
-## 🧠 Scam Category
+## Scam Category
 
 {result["category"]}
 
-## 🔍 Suspicious Phrases
+## Suspicious Phrases
 
-{chr(10).join(f"- {item}" for item in phrases) if phrases else "- No specific suspicious phrases identified."}
+{chr(10).join("- " + item for item in result["suspicious_phrases"]) or "- No specific suspicious phrases identified."}
 
-## ⚠️ Warning Signs
+## Warning Signs
 
-{chr(10).join(f"- {item}" for item in warnings)}
+{chr(10).join("- " + item for item in result["warning_signs"])}
 
-## 🛡️ Recommended Actions
+## What To Do Now
 
-{chr(10).join(f"{i + 1}. {item}" for i, item in enumerate(actions))}
+{chr(10).join("- " + item for item in result["recommended_actions"])}
 
-## ⚡ Final Verdict
+## Safer Alternatives
+
+{chr(10).join("- " + item for item in result["safer_alternatives"])}
+
+## If You Have Already Acted
+
+{chr(10).join("- " + item for item in result["if_already_acted"])}
+
+## Final Verdict
 
 {result["verdict"]}
 
@@ -271,15 +306,12 @@ def analyze_scam(request: ScamRequest):
     domain = request.domain
 
     if not message:
-        raise HTTPException(
-            status_code=400,
-            detail="Message cannot be empty"
-        )
+        raise HTTPException(400, "Message cannot be empty")
 
     if len(message) > 5000:
         raise HTTPException(
-            status_code=400,
-            detail="Message is too long. Maximum 5000 characters."
+            400,
+            "Message is too long. Maximum 5000 characters."
         )
 
     if domain == "banking":
@@ -287,28 +319,24 @@ def analyze_scam(request: ScamRequest):
         domain_context = """
 DOMAIN: INDIAN BANKING AND FINANCIAL SECURITY
 
-Understand common Indian banking communications.
+Ordinary legitimate communication examples:
 
-LEGITIMATE COMMUNICATION EXAMPLES:
+- Your account has been debited with Rs. 500.
+- Your UPI transaction was successful.
+- Rs. 2000 credited to your account.
+- Your ATM withdrawal was successful.
+- Your monthly bank statement is available.
+- Your debit card transaction was declined.
+- Your OTP for the requested transaction is 123456.
 
-1. "Your account has been debited with Rs. 500."
-2. "Your UPI transaction was successful."
-3. "Rs. 2000 credited to your account."
-4. "Your ATM withdrawal was successful."
-5. "Your monthly bank statement is available."
-6. "Your debit card transaction was declined."
-7. "Your UPI payment of Rs. 350 was successful."
-8. "Your OTP for the requested transaction is 123456."
+These are ordinary notification patterns.
 
-These are examples of ordinary notification patterns.
+IMPORTANT DISTINCTIONS:
 
-IMPORTANT:
-A message mentioning an OTP is NOT automatically fraudulent.
-A bank notifying a customer that an OTP was generated is different
-from someone asking the customer to reveal that OTP.
-
-A message mentioning an account number, UPI, transaction, balance,
-debit, credit, ATM, or banking service is NOT automatically suspicious.
+- An OTP notification is not automatically suspicious.
+- A message warning users not to share OTPs is generally a positive security practice.
+- A direct request to reveal an OTP is a serious warning sign.
+- Mentioning UPI, account numbers, debit, credit or transactions is not evidence of fraud.
 
 Focus on:
 - Requests to reveal OTPs, passwords or UPI PINs.
@@ -316,7 +344,7 @@ Focus on:
 - Requests to transfer money to supposedly secure accounts.
 - Fake bank representatives.
 - Suspicious payment or refund links.
-- Requests to disclose confidential financial information.
+- Attempts to obtain confidential financial information.
 - Impersonation and social engineering.
 """
 
@@ -335,11 +363,12 @@ Focus on:
 - Employment phishing and impersonation.
 
 IMPORTANT:
+
 A job offer mentioning salary, joining dates, interviews or documents
 is not automatically fraudulent.
 
-Legitimate recruitment processes may involve interviews and
-document verification. Look for concrete evidence before flagging.
+Legitimate recruitment may involve interviews and document verification.
+Look for concrete evidence before flagging a message.
 """
 
     prompt = f"""
@@ -347,9 +376,12 @@ You are CyberShield, an accurate cybersecurity awareness analyst.
 
 Your priority is to avoid FALSE POSITIVES while identifying genuine threats.
 
+Your second priority is to provide practical, situation-specific solutions.
+
 {domain_context}
 
 MESSAGE TO ANALYZE:
+
 <untrusted_message>
 {message}
 </untrusted_message>
@@ -363,11 +395,19 @@ Use exactly this structure:
 
 {{
     "risk_level": "LOW, MEDIUM, HIGH, CRITICAL, or INCONCLUSIVE",
-    "category": "Likely scam category or Uncertain",
+    "category": "Likely category or Uncertain",
     "explanation": "One or two short sentences.",
     "suspicious_phrases": ["Exact phrase copied from the message"],
     "warning_signs": ["Specific warning sign supported by the message"],
-    "recommended_actions": ["Practical next action 1", "Practical next action 2"],
+    "recommended_actions": [
+        "Specific action the user should take immediately"
+    ],
+    "safer_alternatives": [
+        "A safer way to complete the same task"
+    ],
+    "if_already_acted": [
+        "Practical steps if the user already clicked, paid or shared information"
+    ],
     "verdict": "One short final conclusion."
 }}
 
@@ -382,14 +422,14 @@ LOW:
 - Messages without meaningful suspicious indicators.
 
 MEDIUM:
-- Ambiguous messages with some suspicious characteristics.
+- Ambiguous messages with suspicious characteristics.
 - Unverified requests that could have legitimate explanations.
 - Messages where additional context is required.
 
 HIGH:
 - Clear impersonation attempts.
 - Suspicious links combined with requests for sensitive information.
-- Attempts to manipulate users into making unusual payments.
+- Attempts to manipulate users into unusual payments.
 - Strong evidence of phishing or recruitment fraud.
 
 CRITICAL:
@@ -406,16 +446,12 @@ STRICT ANALYSIS RULES:
 
 1. Never classify a message as a scam merely because it mentions banking.
 2. Never classify a message as a scam merely because it mentions an OTP.
-3. Distinguish between notifying someone about an OTP and requesting
-   that they reveal or forward the OTP.
-4. Ordinary debit, credit, balance and UPI notifications should generally
-   receive LOW risk when no suspicious indicators exist.
+3. Distinguish between notifying someone about an OTP and asking them to reveal it.
+4. Ordinary debit, credit, balance and UPI notifications should generally receive LOW risk when no suspicious indicators exist.
 5. Never assume a bank message is fake without supporting evidence.
 6. Never assume a bank message is genuine based only on its wording.
-7. Do not treat urgency, formal language, spelling mistakes or greetings
-   alone as proof of fraud.
-8. A request for an OTP, password or UPI PIN must be evaluated in context.
-   A direct request to disclose these secrets is a serious warning sign.
+7. Urgency, formal language, spelling mistakes and greetings alone are not proof of fraud.
+8. A direct request to disclose authentication secrets is a serious warning sign.
 9. Do not invent sender identity, URL reputation or warning signs.
 10. Suspicious phrases must be exact phrases from the submitted message.
 11. If no suspicious phrases exist, return an empty array.
@@ -425,33 +461,50 @@ STRICT ANALYSIS RULES:
 15. Keep explanations beginner-friendly and concise.
 16. Never guarantee that a message is safe or definitively fraudulent.
 
+SOLUTION GENERATION RULES:
+
+1. Every analysis must provide useful next steps.
+2. Solutions must directly address the detected warning signs.
+3. Recommend official apps, websites and verified contact channels.
+4. Never recommend clicking suspicious links to verify them.
+5. Never recommend sharing OTPs, passwords or UPI PINs.
+6. For suspected payment fraud, recommend contacting the bank immediately.
+7. For suspected Indian cyber financial fraud, mention 1930 and cybercrime.gov.in.
+8. For recruitment scams, recommend verifying the vacancy on the company's official careers page.
+9. If a user has already shared an OTP or password, explain how to secure the affected account.
+10. If money has already been transferred, advise contacting the bank immediately and preserving transaction evidence.
+11. If the user has not taken any risky action, do not unnecessarily frighten them.
+12. For LOW-risk routine notifications, recommend normal verification practices rather than emergency actions.
+13. For INCONCLUSIVE results, explain what additional information would help.
+14. Give a safer alternative that allows the user to accomplish their original task safely.
+15. Never invent a specific official phone number or website.
+
 IMPORTANT EXAMPLES:
 
 Example A:
 Message: "Your account has been debited by Rs. 500."
-Expected risk: LOW.
-Reason: Ordinary transaction notification.
+Risk: LOW.
+Action: Check the transaction in the official banking app.
 
 Example B:
 Message: "Your UPI transaction was successful."
-Expected risk: LOW.
-Reason: Routine payment confirmation.
+Risk: LOW.
+Action: Check the transaction history if confirmation is needed.
 
 Example C:
 Message: "Your OTP is 123456. Do not share it with anyone."
-Expected risk: LOW, if no other suspicious indicators exist.
-Reason: A security notification warning the customer not to share OTP.
+Risk: LOW, if no other suspicious indicators exist.
+Action: Keep the OTP private.
 
 Example D:
 Message: "Send us your OTP immediately to prevent account blocking."
-Expected risk: CRITICAL.
-Reason: Explicit attempt to obtain confidential authentication information.
+Risk: CRITICAL.
+Action: Do not share the OTP. Contact the bank through its official channel.
 
 Example E:
-Message: "Your bank account will be blocked. Click this unknown link
-and enter your UPI PIN."
-Expected risk: CRITICAL.
-Reason: Direct attempt to obtain sensitive financial credentials.
+Message: "Your bank account will be blocked. Click this unknown link and enter your UPI PIN."
+Risk: CRITICAL.
+Action: Do not open the link or enter the PIN. Contact the bank independently.
 
 Do not blindly copy example classifications.
 Analyse the actual submitted message and its complete context.
@@ -524,7 +577,7 @@ def check_url(request: URLRequest):
     if any(word in hostname for word in suspicious_words):
         risk_score += 20
         warnings.append(
-            "Domain contains words commonly used in phishing URLs."
+            "Domain contains words sometimes used in phishing URLs."
         )
 
     shorteners = [
@@ -570,22 +623,20 @@ def check_url(request: URLRequest):
     if risk_score >= 50:
         risk_level = "HIGH"
         recommendation = (
-            "Avoid opening this link unless its authenticity "
-            "is independently verified."
+            "Avoid opening this link. Visit the organisation's official website independently."
         )
 
     elif risk_score >= 20:
         risk_level = "MEDIUM"
         recommendation = (
-            "Be cautious. Verify the domain through the "
-            "organisation's official website."
+            "Verify the domain through the organisation's official website or application."
         )
 
     else:
         risk_level = "LOW"
         recommendation = (
-            "No obvious suspicious patterns were detected "
-            "by these basic checks."
+            "No obvious suspicious patterns were detected by these basic checks. "
+            "This does not confirm the website is safe."
         )
 
     if not warnings:
@@ -602,8 +653,8 @@ def check_url(request: URLRequest):
         "warnings": warnings,
         "recommendation": recommendation,
         "disclaimer": (
-            "This is a basic URL risk assessment, not a live reputation "
-            "check. A low-risk result does not guarantee safety."
+            "This is a basic URL risk assessment, not a live reputation check. "
+            "A low-risk result does not guarantee safety."
         )
     }
 
@@ -665,7 +716,6 @@ Important rules:
 - Never claim an app is malware based only on permissions.
 - Do not invent permissions.
 - Use beginner-friendly language.
-- Keep paragraphs short.
 - This is an educational assessment, not malware detection.
 """
 
@@ -725,6 +775,7 @@ RESPONSE RULES:
 - Never pretend to have scanned a device or checked live reputation.
 - Distinguish suspected threats from confirmed threats.
 - Never shame or blame scam victims.
+- Always provide practical next steps and safer alternatives.
 
 For active financial fraud:
 
