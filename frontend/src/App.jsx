@@ -182,9 +182,6 @@ const scenarios = [
 
 const TOOL_IDS = ["home", "scam", "url", "simulator", "academy", "assistant"];
 
-// `activeTool` / `onToolChange` are optional. When the Dashboard passes them,
-// its sidebar and this component share one source of truth for the open tool.
-// Without them, App keeps its own internal state exactly as before.
 function App({ activeTool: controlledTool, onToolChange } = {}) {
   const [localTool, setLocalTool] = useState("home");
   const requestedTool = controlledTool ?? localTool;
@@ -356,8 +353,6 @@ function App({ activeTool: controlledTool, onToolChange } = {}) {
       <main>
         {activeTool === "home" && <HomePage navigate={navigate} />}
 
-        {/* SCAM ANALYZER */}
-
         {activeTool === "scam" && (
           <ToolLayout
             eyebrow="AI-POWERED ANALYSIS"
@@ -472,7 +467,11 @@ function App({ activeTool: controlledTool, onToolChange } = {}) {
               {scamError && <ErrorBox message={scamError} />}
 
               {scamResult && (
-                <ScamResult data={scamResult} originalMessage={scamText} />
+                <ScamResult
+                  data={scamResult}
+                  originalMessage={scamText}
+                  domain={scamDomain}
+                />
               )}
 
               {!scamResult && !scamLoading && (
@@ -487,8 +486,6 @@ function App({ activeTool: controlledTool, onToolChange } = {}) {
             </div>
           </ToolLayout>
         )}
-
-        {/* URL CHECKER */}
 
         {activeTool === "url" && (
           <ToolLayout
@@ -529,8 +526,6 @@ function App({ activeTool: controlledTool, onToolChange } = {}) {
           </ToolLayout>
         )}
 
-        {/* SCAM SIMULATOR */}
-
         {activeTool === "simulator" && (
           <ToolLayout
             eyebrow="INTERACTIVE CYBER TRAINING"
@@ -540,7 +535,7 @@ function App({ activeTool: controlledTool, onToolChange } = {}) {
           >
             <div className="simulator-container">
               {scenarioIndex >= scenarios.length ? (
-                                <div className="simulator-complete">
+                <div className="simulator-complete">
                   <div className="simulator-complete-icon">
                     <ShieldCheck size={42} />
                   </div>
@@ -623,9 +618,7 @@ function App({ activeTool: controlledTool, onToolChange } = {}) {
                           let optionClass = "";
 
                           if (selectedAnswer !== null) {
-                            if (
-                              index === scenarios[scenarioIndex].correct
-                            ) {
+                            if (index === scenarios[scenarioIndex].correct) {
                               optionClass = "correct";
                             } else if (index === selectedAnswer) {
                               optionClass = "incorrect";
@@ -667,8 +660,7 @@ function App({ activeTool: controlledTool, onToolChange } = {}) {
                       animate={{ opacity: 1, y: 0 }}
                     >
                       <div className="feedback-heading">
-                        {selectedAnswer ===
-                        scenarios[scenarioIndex].correct ? (
+                        {selectedAnswer === scenarios[scenarioIndex].correct ? (
                           <>
                             <CheckCircle2 size={20} />
                             Correct decision!
@@ -710,11 +702,7 @@ function App({ activeTool: controlledTool, onToolChange } = {}) {
           </ToolLayout>
         )}
 
-        {/* CYBER ACADEMY */}
-
         {activeTool === "academy" && <AcademyPage />}
-
-        {/* AI ASSISTANT */}
 
         {activeTool === "assistant" && (
           <div className="assistant-route">
@@ -747,10 +735,6 @@ function App({ activeTool: controlledTool, onToolChange } = {}) {
   );
 }
 
-// ---------------- HOME PAGE ----------------
-
-// Part 3 will contain HomePage, ScamResult, ToolLayout,
-// ResultBox, ErrorBox, AcademyPage and the final export.
 // ---------------- HOME PAGE ----------------
 
 function HomePage({ navigate }) {
@@ -820,7 +804,6 @@ function HomePage({ navigate }) {
     },
   ];
 
-  // Pointer-driven 3D tilt for the hero heading (mouse only).
   const reduceMotion = useReducedMotion();
   const pointerX = useMotionValue(0);
   const pointerY = useMotionValue(0);
@@ -841,7 +824,6 @@ function HomePage({ navigate }) {
     pointerY.set(0);
   }
 
-  // Draws the accent line under a section heading when it scrolls into view.
   const underline = {
     initial: reduceMotion ? false : { "--underline": 0 },
     whileInView: { "--underline": 1 },
@@ -851,336 +833,418 @@ function HomePage({ navigate }) {
 
   return (
     <MotionConfig reducedMotion="user">
-    <div className="home-page">
-      <section className="home-hero">
-        <div className="hero-glow hero-glow-one" />
-        <div className="hero-glow hero-glow-two" />
+      <div className="home-page">
+        <section className="home-hero">
+          <div className="hero-glow hero-glow-one" />
+          <div className="hero-glow hero-glow-two" />
 
-        <div className="hero-content">
-          <motion.div
-            className="hero-badge"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            <span className="status-dot" />
-            AI-POWERED DIGITAL PROTECTION
-          </motion.div>
-
-          <div
-            className="hero-title-stage"
-            onPointerMove={tiltTitle}
-            onPointerLeave={resetTilt}
-          >
-            <motion.h1
-              initial={{ opacity: 0, y: 22 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6 }}
-              style={{ rotateX, rotateY, transformPerspective: 900 }}
-            >
-              Think before
-              <br />
-              you <span>trust.</span>
-            </motion.h1>
-          </div>
-
-          <motion.p
-            className="hero-description"
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.15 }}
-          >
-            Scams are becoming smarter. Your awareness should be too.
-            CyberShield uses AI-powered analysis to help you recognize digital
-            threats, understand risks and make safer decisions.
-          </motion.p>
-
-          <motion.div
-            className="hero-actions"
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.25 }}
-          >
-            <button
-              className="primary-button hero-primary"
-              onClick={() => navigate("scam")}
-            >
-              Analyze a Message <ArrowRight size={18} />
-            </button>
-
-            <button
-              className="secondary-button"
-              onClick={() => navigate("simulator")}
-            >
-              Test Your Awareness <ChevronRight size={17} />
-            </button>
-          </motion.div>
-
-          <div className="hero-trust">
-            <span>
-              <ShieldCheck size={16} /> AI-assisted awareness
-            </span>
-            <span>
-              <Lock size={15} /> Security-first approach
-            </span>
-            <span>
-              <Activity size={15} /> Practical risk insights
-            </span>
-          </div>
-        </div>
-
-        <motion.div
-          className="hero-visual"
-          initial={{ opacity: 0, scale: 0.88, x: 25 }}
-          animate={{ opacity: 1, scale: 1, x: 0 }}
-          transition={{ duration: 0.7 }}
-        >
-          <div className="hero-orbit orbit-one" />
-          <div className="hero-orbit orbit-two" />
-
-          <div className="hero-shield">
-            <ShieldCheck size={100} strokeWidth={1.1} />
-            <div className="shield-inner-glow" />
-          </div>
-
-          <div className="floating-card floating-card-top">
-            <span className="floating-icon danger-icon">
-              <AlertTriangle size={17} />
-            </span>
-            <span>
-              <strong>Threat detected</strong>
-              <small>Suspicious activity</small>
-            </span>
-          </div>
-
-          <div className="floating-card floating-card-bottom">
-            <span className="floating-icon safe-icon">
-              <CheckCircle2 size={17} />
-            </span>
-            <span>
-              <strong>Stay protected</strong>
-              <small>Make informed decisions</small>
-            </span>
-          </div>
-        </motion.div>
-
-        <div className="hero-bottom-label">
-          <span>01 / DIGITAL AWARENESS</span>
-          <span>BUILT FOR A SAFER INTERNET</span>
-        </div>
-      </section>
-
-      {/* INTRODUCTION */}
-
-      <section className="home-intro section-container">
-        <div className="intro-heading">
-          <span className="section-eyebrow">THE PROBLEM</span>
-          <motion.h2 {...underline}>
-            Digital scams are evolving.
-            <br />
-            <span>Awareness is your first defence.</span>
-          </motion.h2>
-        </div>
-
-        <div className="intro-description">
-          <p>
-            From fake banking alerts to fraudulent job offers, online scams
-            exploit trust, urgency and lack of awareness. CyberShield helps
-            people understand suspicious activity before it becomes a threat.
-          </p>
-        </div>
-      </section>
-
-      {/* FOCUS DOMAINS */}
-
-      <section className="cs-domain-section section-container">
-        <div className="section-heading">
-          <div>
-            <span className="section-eyebrow">OUR FOCUS</span>
-            <motion.h2 {...underline}>Protection where it matters.</motion.h2>
-          </div>
-
-          <p>
-            Focused analysis for two important areas where digital scams
-            frequently target everyday users.
-          </p>
-        </div>
-
-        <div className="cs-domain-grid">
-          <motion.div
-            className="cs-domain-card"
-            whileHover={{ y: -5 }}
-          >
-            <div className="cs-domain-icon">
-              <Lock size={25} />
-            </div>
-
-            <span className="domain-index">DOMAIN 01</span>
-            <h3>Banking & Finance</h3>
-            <p>
-              Identify suspicious UPI requests, fake bank alerts, OTP scams,
-              payment fraud and financial phishing attempts.
-            </p>
-
-            <div className="domain-tags">
-              <span>UPI fraud</span>
-              <span>OTP scams</span>
-              <span>Phishing</span>
-            </div>
-          </motion.div>
-
-          <motion.div
-            className="cs-domain-card"
-            whileHover={{ y: -5 }}
-          >
-            <div className="cs-domain-icon">
-              <GraduationCap size={25} />
-            </div>
-
-            <span className="domain-index">DOMAIN 02</span>
-            <h3>Employment & Recruitment</h3>
-            <p>
-              Recognize fake job offers, fraudulent internships, registration
-              fee requests and recruitment impersonation.
-            </p>
-
-            <div className="domain-tags">
-              <span>Fake jobs</span>
-              <span>Internship fraud</span>
-              <span>Payment scams</span>
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* HOW IT WORKS */}
-
-      <section className="how-section section-container">
-        <div className="section-heading">
-          <div>
-            <span className="section-eyebrow">HOW IT WORKS</span>
-            <motion.h2 {...underline}>Clarity in three steps.</motion.h2>
-          </div>
-        </div>
-
-        <div className="steps-grid">
-          {steps.map((step, index) => (
+          <div className="hero-content">
             <motion.div
-              className="step-card"
-              key={step.number}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: index * 0.12 }}
+              className="hero-badge"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
             >
-              <span className="step-number">{step.number}</span>
-              <div className="step-line" />
-              <h3>{step.title}</h3>
-              <p>{step.description}</p>
+              <span className="status-dot" />
+              AI-POWERED DIGITAL PROTECTION
             </motion.div>
-          ))}
-        </div>
-      </section>
 
-      {/* TOOLS */}
+            <div
+              className="hero-title-stage"
+              onPointerMove={tiltTitle}
+              onPointerLeave={resetTilt}
+            >
+              <motion.h1
+                initial={{ opacity: 0, y: 22 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6 }}
+                style={{ rotateX, rotateY, transformPerspective: 900 }}
+              >
+                Think before
+                <br />
+                you <span>trust.</span>
+              </motion.h1>
+            </div>
 
-      <section className="features-section section-container">
-        <div className="section-heading">
-          <div>
-            <span className="section-eyebrow">THE CYBERSHIELD TOOLKIT</span>
-            <motion.h2 {...underline}>Everything starts with awareness.</motion.h2>
+            <motion.p
+              className="hero-description"
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.15 }}
+            >
+              Scams are becoming smarter. Your awareness should be too.
+              CyberShield uses AI-powered analysis to help you recognize digital
+              threats, understand risks and make safer decisions.
+            </motion.p>
+
+            <motion.div
+              className="hero-actions"
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.25 }}
+            >
+              <button
+                className="primary-button hero-primary"
+                onClick={() => navigate("scam")}
+              >
+                Analyze a Message <ArrowRight size={18} />
+              </button>
+
+              <button
+                className="secondary-button"
+                onClick={() => navigate("simulator")}
+              >
+                Test Your Awareness <ChevronRight size={17} />
+              </button>
+            </motion.div>
+
+            <div className="hero-trust">
+              <span>
+                <ShieldCheck size={16} /> AI-assisted awareness
+              </span>
+              <span>
+                <Lock size={15} /> Security-first approach
+              </span>
+              <span>
+                <Activity size={15} /> Practical risk insights
+              </span>
+            </div>
           </div>
 
-          <p>
-            Explore tools designed to make digital safety easier to understand
-            and practice.
-          </p>
-        </div>
+          <motion.div
+            className="hero-visual"
+            initial={{ opacity: 0, scale: 0.88, x: 25 }}
+            animate={{ opacity: 1, scale: 1, x: 0 }}
+            transition={{ duration: 0.7 }}
+          >
+            <div className="hero-orbit orbit-one" />
+            <div className="hero-orbit orbit-two" />
 
-        <div className="features-grid">
-          {features.map((feature, index) => (
-            <motion.button
-              className="feature-card"
-              key={feature.number}
-              onClick={() => navigate(feature.target)}
-              initial={{ opacity: 0, y: 22 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: index * 0.08 }}
-              whileHover={{ y: -6 }}
-            >
-              <div className="feature-card-top">
-                <span className="feature-icon">{feature.icon}</span>
-                <span className="feature-number">{feature.number}</span>
+            <div className="hero-shield">
+              <ShieldCheck size={100} strokeWidth={1.1} />
+              <div className="shield-inner-glow" />
+            </div>
+
+            <div className="floating-card floating-card-top">
+              <span className="floating-icon danger-icon">
+                <AlertTriangle size={17} />
+              </span>
+              <span>
+                <strong>Threat detected</strong>
+                <small>Suspicious activity</small>
+              </span>
+            </div>
+
+            <div className="floating-card floating-card-bottom">
+              <span className="floating-icon safe-icon">
+                <CheckCircle2 size={17} />
+              </span>
+              <span>
+                <strong>Stay protected</strong>
+                <small>Make informed decisions</small>
+              </span>
+            </div>
+          </motion.div>
+
+          <div className="hero-bottom-label">
+            <span>01 / DIGITAL AWARENESS</span>
+            <span>BUILT FOR A SAFER INTERNET</span>
+          </div>
+        </section>
+
+        <section className="home-intro section-container">
+          <div className="intro-heading">
+            <span className="section-eyebrow">THE PROBLEM</span>
+            <motion.h2 {...underline}>
+              Digital scams are evolving.
+              <br />
+              <span>Awareness is your first defence.</span>
+            </motion.h2>
+          </div>
+
+          <div className="intro-description">
+            <p>
+              From fake banking alerts to fraudulent job offers, online scams
+              exploit trust, urgency and lack of awareness. CyberShield helps
+              people understand suspicious activity before it becomes a threat.
+            </p>
+          </div>
+        </section>
+
+        <section className="cs-domain-section section-container">
+          <div className="section-heading">
+            <div>
+              <span className="section-eyebrow">OUR FOCUS</span>
+              <motion.h2 {...underline}>Protection where it matters.</motion.h2>
+            </div>
+
+            <p>
+              Focused analysis for two important areas where digital scams
+              frequently target everyday users.
+            </p>
+          </div>
+
+          <div className="cs-domain-grid">
+            <motion.div className="cs-domain-card" whileHover={{ y: -5 }}>
+              <div className="cs-domain-icon">
+                <Lock size={25} />
               </div>
 
-              <h3>{feature.title}</h3>
-              <p>{feature.description}</p>
+              <span className="domain-index">DOMAIN 01</span>
+              <h3>Banking & Finance</h3>
+              <p>
+                Identify suspicious UPI requests, fake bank alerts, OTP scams,
+                payment fraud and financial phishing attempts.
+              </p>
 
-              <span className="feature-action">
-                {feature.action} <ArrowRight size={16} />
-              </span>
-            </motion.button>
-          ))}
-        </div>
-      </section>
+              <div className="domain-tags">
+                <span>UPI fraud</span>
+                <span>OTP scams</span>
+                <span>Phishing</span>
+              </div>
+            </motion.div>
 
-      {/* FINAL CTA */}
+            <motion.div className="cs-domain-card" whileHover={{ y: -5 }}>
+              <div className="cs-domain-icon">
+                <GraduationCap size={25} />
+              </div>
 
-      <section className="home-cta section-container">
-        <div className="cta-inner">
-          <div className="cta-icon">
-            <ShieldCheck size={35} />
+              <span className="domain-index">DOMAIN 02</span>
+              <h3>Employment & Recruitment</h3>
+              <p>
+                Recognize fake job offers, fraudulent internships, registration
+                fee requests and recruitment impersonation.
+              </p>
+
+              <div className="domain-tags">
+                <span>Fake jobs</span>
+                <span>Internship fraud</span>
+                <span>Payment scams</span>
+              </div>
+            </motion.div>
+          </div>
+        </section>
+
+        <section className="how-section section-container">
+          <div className="section-heading">
+            <div>
+              <span className="section-eyebrow">HOW IT WORKS</span>
+              <motion.h2 {...underline}>Clarity in three steps.</motion.h2>
+            </div>
           </div>
 
-          <span className="section-eyebrow">YOUR DIGITAL SAFETY STARTS HERE</span>
+          <div className="steps-grid">
+            {steps.map((step, index) => (
+              <motion.div
+                className="step-card"
+                key={step.number}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: index * 0.12 }}
+              >
+                <span className="step-number">{step.number}</span>
+                <div className="step-line" />
+                <h3>{step.title}</h3>
+                <p>{step.description}</p>
+              </motion.div>
+            ))}
+          </div>
+        </section>
 
-          <h2>
-            Don't just browse.
-            <br />
-            Browse <span>aware.</span>
-          </h2>
+        <section className="features-section section-container">
+          <div className="section-heading">
+            <div>
+              <span className="section-eyebrow">THE CYBERSHIELD TOOLKIT</span>
+              <motion.h2 {...underline}>Everything starts with awareness.</motion.h2>
+            </div>
 
-          <p>
-            Make your next digital decision a smarter one. Start by checking
-            something suspicious.
-          </p>
+            <p>
+              Explore tools designed to make digital safety easier to understand
+              and practice.
+            </p>
+          </div>
 
-          <button
-            className="primary-button"
-            onClick={() => navigate("scam")}
-          >
-            Try CyberShield <ArrowRight size={18} />
-          </button>
-        </div>
-      </section>
-    </div>
+          <div className="features-grid">
+            {features.map((feature, index) => (
+              <motion.button
+                className="feature-card"
+                key={feature.number}
+                onClick={() => navigate(feature.target)}
+                initial={{ opacity: 0, y: 22 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: index * 0.08 }}
+                whileHover={{ y: -6 }}
+              >
+                <div className="feature-card-top">
+                  <span className="feature-icon">{feature.icon}</span>
+                  <span className="feature-number">{feature.number}</span>
+                </div>
+
+                <h3>{feature.title}</h3>
+                <p>{feature.description}</p>
+
+                <span className="feature-action">
+                  {feature.action} <ArrowRight size={16} />
+                </span>
+              </motion.button>
+            ))}
+          </div>
+        </section>
+
+        <section className="home-cta section-container">
+          <div className="cta-inner">
+            <div className="cta-icon">
+              <ShieldCheck size={35} />
+            </div>
+
+            <span className="section-eyebrow">YOUR DIGITAL SAFETY STARTS HERE</span>
+
+            <h2>
+              Don't just browse.
+              <br />
+              Browse <span>aware.</span>
+            </h2>
+
+            <p>
+              Make your next digital decision a smarter one. Start by checking
+              something suspicious.
+            </p>
+
+            <button
+              className="primary-button"
+              onClick={() => navigate("scam")}
+            >
+              Try CyberShield <ArrowRight size={18} />
+            </button>
+          </div>
+        </section>
+      </div>
     </MotionConfig>
   );
 }
 
 // ---------------- SCAM RESULT ----------------
 
-function ScamResult({ data, originalMessage }) {
+function getTextList(value) {
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => {
+        if (typeof item === "string") return item;
+        if (item && typeof item === "object") {
+          return item.description || item.action || item.name || "";
+        }
+        return "";
+      })
+      .filter(Boolean);
+  }
+
+  if (typeof value === "string" && value.trim()) {
+    return [value.trim()];
+  }
+
+  return [];
+}
+
+function ScamResult({ data, originalMessage, domain = "banking" }) {
   const risk = String(data.risk_level || "UNKNOWN").toUpperCase();
 
-  const riskClass =
-    risk.includes("HIGH") || risk.includes("CRITICAL")
-      ? "risk-high"
-      : risk.includes("MEDIUM") || risk.includes("MODERATE")
+  const isHighRisk = risk.includes("HIGH") || risk.includes("CRITICAL");
+  const isMediumRisk = risk.includes("MEDIUM") || risk.includes("MODERATE");
+  const isInconclusive =
+    risk.includes("INCONCLUSIVE") ||
+    risk.includes("UNKNOWN") ||
+    risk.includes("UNCERTAIN");
+
+  const riskClass = isHighRisk
+    ? "risk-high"
+    : isMediumRisk
+      ? "risk-medium"
+      : isInconclusive
         ? "risk-medium"
         : "risk-low";
 
-  const indicators = Array.isArray(data.warning_signs)
-    ? data.warning_signs
-    : Array.isArray(data.indicators)
-      ? data.indicators
-      : [];
+  const indicators = getTextList(
+    data.warning_signs || data.indicators
+  );
 
-  const recommendations = Array.isArray(data.recommendations)
-    ? data.recommendations
-    : Array.isArray(data.safety_tips)
-      ? data.safety_tips
-      : [];
+  const oldRecommendations = getTextList(
+    data.recommendations || data.safety_tips
+  );
+
+  // Read the new practical-action fields from the backend.
+  const backendActions = getTextList(data.recommended_actions);
+  const saferAlternatives = getTextList(data.safer_alternatives);
+  const alreadyActedActions = getTextList(data.if_already_acted);
+
+  // Fallback instructions ensure the user still receives useful guidance
+  // if the AI response does not include the new fields.
+  const immediateActions =
+    backendActions.length > 0
+      ? backendActions
+      : oldRecommendations.length > 0
+        ? oldRecommendations
+        : isHighRisk
+          ? [
+              "Do not reply to this message or follow its instructions.",
+              "Do not click links, download attachments or make payments.",
+              "Never share OTPs, passwords, UPI PINs or banking details.",
+              "Block and report the suspicious sender.",
+            ]
+          : isMediumRisk
+            ? [
+                "Pause before responding or taking any action.",
+                "Do not share sensitive information or make unexpected payments.",
+                "Verify the sender independently before proceeding.",
+              ]
+            : isInconclusive
+              ? [
+                  "Do not take action based only on this message.",
+                  "Verify the sender and any claims using an official channel.",
+                  "Never share OTPs, passwords or payment credentials.",
+                ]
+              : [
+                  "No clear scam indicator was identified in the message.",
+                  "Continue to protect your OTPs, passwords and PINs.",
+                  "Verify unexpected payment or account requests independently.",
+                ];
+
+  const safeAlternatives =
+    saferAlternatives.length > 0
+      ? saferAlternatives
+      : domain === "employment"
+        ? [
+            "Find the job on the company's official careers website.",
+            "Contact the company using contact details published on its official website.",
+            "Do not pay registration, interview, training or job activation fees.",
+            "Check the recruiter's identity and company email independently.",
+          ]
+        : [
+            "Open your bank's official mobile app instead of using message links.",
+            "Call the bank using the number printed on your card or official website.",
+            "Check transactions and account alerts directly in your banking app.",
+            "Never enter your UPI PIN to receive money.",
+          ];
+
+  const recoveryActions =
+    alreadyActedActions.length > 0
+      ? alreadyActedActions
+      : [
+          "If you shared an OTP, password or PIN, contact the relevant bank or service immediately and secure your account.",
+          "If you transferred money, contact your bank immediately and request that the transaction be reported or stopped.",
+          "In India, report financial cyber fraud immediately by calling 1930 or visiting the official National Cyber Crime Reporting Portal.",
+          "Change compromised passwords, enable two-factor authentication and check for unauthorized activity.",
+          "Keep screenshots, transaction IDs, phone numbers and messages as evidence.",
+        ];
+
+  const confidence =
+    typeof data.confidence === "number"
+      ? `${Math.round(
+          data.confidence <= 1
+            ? data.confidence * 100
+            : data.confidence
+        )}%`
+      : data.confidence;
 
   return (
     <motion.div
@@ -1195,16 +1259,16 @@ function ScamResult({ data, originalMessage }) {
         </div>
 
         <span className={`risk-badge ${riskClass}`}>
-          {risk} RISK
+          {risk} {isInconclusive ? "" : "RISK"}
         </span>
       </div>
 
       <div className={`risk-summary ${riskClass}`}>
         <div className="risk-summary-icon">
-          {riskClass === "risk-low" ? (
-            <CheckCircle2 size={25} />
-          ) : (
+          {isHighRisk || isMediumRisk || isInconclusive ? (
             <AlertTriangle size={25} />
+          ) : (
+            <CheckCircle2 size={25} />
           )}
         </div>
 
@@ -1214,68 +1278,127 @@ function ScamResult({ data, originalMessage }) {
             {data.summary ||
               data.explanation ||
               data.analysis ||
-              "The message has been analyzed. Review the findings below."}
+              "The message has been analyzed. Review the findings and recommended actions below."}
           </p>
         </div>
       </div>
 
-      {indicators.length > 0 && (
-        <div className="result-section">
-          <h4>
-            <AlertTriangle size={17} /> Warning signs detected
-          </h4>
+      {/* WARNING SIGNS */}
 
+      <div className="result-section">
+        <h4>
+          <AlertTriangle size={17} /> Warning signs detected
+        </h4>
+
+        {indicators.length > 0 ? (
           <div className="result-list">
             {indicators.map((item, index) => (
               <div className="result-list-item" key={index}>
                 <span className="result-bullet" />
-                {typeof item === "string"
-                  ? item
-                  : item.description || item.name || JSON.stringify(item)}
+                {item}
               </div>
             ))}
           </div>
+        ) : (
+          <p className="result-empty">
+            {isInconclusive
+              ? "There is not enough information to identify specific warning signs."
+              : "No specific warning signs were identified. Stay cautious with unexpected requests."}
+          </p>
+        )}
+      </div>
+
+      {/* IMMEDIATE ACTIONS */}
+
+      <div className="result-section action-section">
+        <h4>
+          <ShieldCheck size={18} /> What should you do now?
+        </h4>
+
+        <p className="action-intro">
+          {isHighRisk
+            ? "This message contains serious warning signs. Take these steps immediately:"
+            : isMediumRisk
+              ? "Be careful before responding. Follow these safety steps:"
+              : isInconclusive
+                ? "The message could not be confidently classified. Stay cautious and verify it:"
+                : "No clear scam indicators were found. Follow these basic safety steps:"}
+        </p>
+
+        <div className="result-list action-list">
+          {immediateActions.map((item, index) => (
+            <div className="result-list-item" key={index}>
+              <span className="action-number">{index + 1}</span>
+              <span>{item}</span>
+            </div>
+          ))}
         </div>
-      )}
+      </div>
 
-      {recommendations.length > 0 && (
-        <div className="result-section">
-          <h4>
-            <ShieldCheck size={17} /> Recommended actions
-          </h4>
+      {/* SAFER ALTERNATIVES */}
 
-          <div className="result-list">
-            {recommendations.map((item, index) => (
-              <div className="result-list-item" key={index}>
-                <CheckCircle2 size={15} />
-                {typeof item === "string"
-                  ? item
-                  : item.description || item.action || JSON.stringify(item)}
-              </div>
-            ))}
-          </div>
+      <div className="result-section action-section">
+        <h4>
+          <CheckCircle2 size={18} /> Safer alternatives
+        </h4>
+
+        <p className="action-intro">
+          Instead of following the message, use these trusted alternatives:
+        </p>
+
+        <div className="result-list action-list">
+          {safeAlternatives.map((item, index) => (
+            <div className="result-list-item" key={index}>
+              <CheckCircle2 size={16} />
+              <span>{item}</span>
+            </div>
+          ))}
         </div>
-      )}
+      </div>
 
-      {data.confidence !== undefined && (
+      {/* IF ALREADY ACTED */}
+
+      <div className="result-section recovery-section">
+        <h4>
+          <AlertCircle size={18} /> Already clicked, paid or shared details?
+        </h4>
+
+        <p className="action-intro">
+          Don't panic. Take the relevant steps as soon as possible:
+        </p>
+
+        <div className="result-list action-list">
+          {recoveryActions.map((item, index) => (
+            <div className="result-list-item" key={index}>
+              <span className="action-number recovery-number">
+                {index + 1}
+              </span>
+              <span>{item}</span>
+            </div>
+          ))}
+        </div>
+
+        <a
+          className="cyber-report-link"
+          href="https://cybercrime.gov.in/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Report cybercrime in India <ArrowRight size={16} />
+        </a>
+      </div>
+
+      {confidence !== undefined && (
         <div className="confidence-row">
           <span>Analysis confidence</span>
-          <strong>
-            {typeof data.confidence === "number"
-              ? `${Math.round(
-                  data.confidence <= 1
-                    ? data.confidence * 100
-                    : data.confidence
-                )}%`
-              : data.confidence}
-          </strong>
+          <strong>{confidence}</strong>
         </div>
       )}
 
       <div className="result-disclaimer">
         <ShieldCheck size={16} />
         AI-generated assessment. Always verify suspicious messages through
-        official channels.
+        official channels. If money is lost, contact your bank immediately.
       </div>
     </motion.div>
   );
@@ -1453,7 +1576,9 @@ function AcademyPage() {
 
               <ChevronRight
                 className={
-                  expandedLesson === index ? "lesson-chevron rotated" : "lesson-chevron"
+                  expandedLesson === index
+                    ? "lesson-chevron rotated"
+                    : "lesson-chevron"
                 }
                 size={21}
               />
