@@ -7,75 +7,102 @@ import {
   History,
   LogOut,
   ArrowUpRight,
+  ArrowRight,
   RefreshCw,
   Landmark,
   BriefcaseBusiness,
   Trash2,
   Smartphone,
-  LockKeyhole,
-  Lightbulb,
+  Link,
+  GraduationCap,
+  Bot,
+  AlertTriangle,
   CheckCircle2,
-  ArrowRight,
-  ShieldAlert,
   ExternalLink,
+  LockKeyhole,
+  Search,
+  ShieldAlert,
+  Zap,
 } from "lucide-react";
+
 import { supabase } from "./supabase";
 import { motion } from "framer-motion";
 import App from "./App";
 import "./Dashboard.css";
 
-const awarenessCards = [
+const tools = [
   {
-    category: "BANKING SECURITY",
-    title: "Your OTP is yours. Never share it.",
-    description:
-      "Scammers impersonate bank officials and create urgency to steal OTPs, PINs and account details.",
-    image:
-      "https://images.unsplash.com/photo-1563013544-824ae1b704d3?auto=format&fit=crop&w=1000&q=85",
-    icon: LockKeyhole,
-    tips: [
-      "Banks never ask you to reveal your OTP.",
-      "Never install remote-access apps suggested by callers.",
-      "Contact your bank through its official channels.",
-    ],
+    id: "analyzer",
+    number: "01",
+    icon: FileSearch,
+    title: "Scam Analyzer",
+    description: "Inspect suspicious messages and identify possible scam indicators.",
+    tag: "MESSAGE INTELLIGENCE",
   },
   {
-    category: "UPI & PAYMENT SAFETY",
-    title: "You don't need a PIN to receive money.",
-    description:
-      "Fake collect requests and QR codes can trick you into authorising payments to fraudsters.",
-    image:
-      "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=1000&q=85",
-    icon: Smartphone,
-    tips: [
-      "Your UPI PIN authorises money leaving your account.",
-      "Check the recipient and amount before approving.",
-      "Never scan an unknown QR code to receive money.",
-    ],
+    id: "url",
+    number: "02",
+    icon: Link,
+    title: "URL Checker",
+    description: "Check suspicious links before opening or sharing them.",
+    tag: "LINK VERIFICATION",
   },
   {
-    category: "JOB & INTERNSHIP SAFETY",
-    title: "A genuine job shouldn't demand a fee.",
-    description:
-      "Fake recruiters promise instant selection and attractive salaries to collect registration or training fees.",
-    image:
-      "https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1000&q=85",
-    icon: BriefcaseBusiness,
-    tips: [
-      "Verify recruiters through the company's official website.",
-      "Be suspicious of upfront registration fees.",
-      "Don't share sensitive documents with unverified contacts.",
-    ],
+    id: "simulator",
+    number: "03",
+    icon: ShieldAlert,
+    title: "Scam Simulator",
+    description: "Experience realistic scam scenarios and learn how to respond.",
+    tag: "INTERACTIVE LEARNING",
+  },
+  {
+    id: "academy",
+    number: "04",
+    icon: GraduationCap,
+    title: "Cyber Academy",
+    description: "Learn practical cybersecurity concepts through short lessons.",
+    tag: "SECURITY EDUCATION",
+  },
+  {
+    id: "assistant",
+    number: "05",
+    icon: Bot,
+    title: "AI Assistant",
+    description: "Get guidance when you are unsure about a suspicious situation.",
+    tag: "AI-POWERED SUPPORT",
   },
 ];
 
-const safetyChecklist = [
-  "Verify the sender before clicking a link.",
-  "Never share OTPs, passwords or UPI PINs.",
-  "Check website addresses carefully.",
-  "Verify job offers through official company channels.",
-  "Avoid upfront fees for job opportunities.",
-  "Report suspicious financial activity immediately.",
+const threats = [
+  {
+    icon: Landmark,
+    title: "Banking Scams",
+    text: "Fake bank alerts, KYC updates and messages designed to steal banking details.",
+  },
+  {
+    icon: Smartphone,
+    title: "UPI Fraud",
+    text: "Fraudulent payment requests, fake QR codes and tricks involving UPI PINs.",
+  },
+  {
+    icon: BriefcaseBusiness,
+    title: "Fake Job Offers",
+    text: "Fraudulent recruitment messages, fake internships and registration fee scams.",
+  },
+  {
+    icon: AlertTriangle,
+    title: "Phishing Attacks",
+    text: "Deceptive links and websites that imitate trusted platforms to steal information.",
+  },
+];
+
+const safetyTips = [
+  "Never share your OTP, UPI PIN or banking password with anyone.",
+  "Verify job offers through the company's official website.",
+  "Avoid paying registration or interview fees for job opportunities.",
+  "Check website addresses carefully before entering personal details.",
+  "Do not open unexpected links received through messages.",
+  "Contact your bank immediately if you notice suspicious transactions.",
 ];
 
 export default function Dashboard({ user }) {
@@ -83,8 +110,7 @@ export default function Dashboard({ user }) {
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState(null);
-  const [expandedTip, setExpandedTip] = useState(null);
-  const [checkedTips, setCheckedTips] = useState([]);
+  const [expandedTip, setExpandedTip] = useState(-1);
 
   const loadDashboard = useCallback(async () => {
     if (!user) {
@@ -198,15 +224,15 @@ export default function Dashboard({ user }) {
       .match(/job|employment|intern|recruit|career/)
   ).length;
 
-  const toggleChecklist = (index) => {
-    setCheckedTips((previous) =>
-      previous.includes(index)
-        ? previous.filter((item) => item !== index)
-        : [...previous, index]
-    );
+  const openTools = () => {
+    setActiveTab("tools");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const openTools = () => setActiveTab("tools");
+  const openHistory = () => {
+    setActiveTab("history");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   return (
     <div className="dashboard-layout">
@@ -234,7 +260,7 @@ export default function Dashboard({ user }) {
           className={`sidebar-link ${
             activeTab === "history" ? "active" : ""
           }`}
-          onClick={() => setActiveTab("history")}
+          onClick={openHistory}
         >
           <History size={18} />
           Analysis History
@@ -244,7 +270,7 @@ export default function Dashboard({ user }) {
           className={`sidebar-link ${
             activeTab === "tools" ? "active" : ""
           }`}
-          onClick={() => setActiveTab("tools")}
+          onClick={openTools}
         >
           <ShieldCheck size={18} />
           CyberShield Tools
@@ -278,10 +304,10 @@ export default function Dashboard({ user }) {
 
             <h2>
               {activeTab === "dashboard"
-                ? "Overview"
+                ? "Security Overview"
                 : activeTab === "history"
                 ? "Analysis History"
-                : "Banking & Employment Security"}
+                : "CyberShield Tools"}
             </h2>
           </div>
 
@@ -294,398 +320,508 @@ export default function Dashboard({ user }) {
           </button>
         </header>
 
+        {/* DASHBOARD OVERVIEW */}
         {activeTab === "dashboard" && (
           <motion.section
             className="dashboard-content"
-            initial={{ opacity: 0, y: 12 }}
+            initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
           >
-            {/* AWARENESS FIRST */}
-
-            <div className="awareness-hero">
-              <div className="awareness-hero-content">
-                <span className="dashboard-eyebrow">
-                  CYBERSHIELD DAILY AWARENESS
+            {/* 01 - HERO / INTRODUCTION */}
+            <section className="overview-hero">
+              <div className="overview-hero-content">
+                <span className="overview-eyebrow">
+                  <span className="overview-live-dot" />
+                  YOUR DIGITAL SAFETY COMPANION
                 </span>
 
                 <h1>
-                  Think before you <span>trust.</span>
+                  Think before you trust.
+                  <br />
+                  <span>Stay one step ahead.</span>
                 </h1>
 
                 <p>
-                  Scams are evolving. Your awareness should too.
-                  Learn to recognise the warning signs before they
-                  become costly mistakes.
+                  Welcome back, {name}. CyberShield helps you identify
+                  digital scams, verify suspicious messages and build
+                  safer online habits.
                 </p>
 
-                <div className="awareness-hero-tag">
-                  <ShieldCheck size={15} />
-                  Awareness is your first line of defence
+                <div className="overview-hero-actions">
+                  <button
+                    className="overview-primary-button"
+                    onClick={openTools}
+                  >
+                    Explore security tools <ArrowRight size={17} />
+                  </button>
+
+                  <button
+                    className="overview-secondary-button"
+                    onClick={openHistory}
+                  >
+                    View activity <ArrowUpRight size={16} />
+                  </button>
+                </div>
+
+                <div className="overview-hero-foot">
+                  <span><CheckCircle2 size={15} /> Scam awareness</span>
+                  <span><CheckCircle2 size={15} /> Link verification</span>
+                  <span><CheckCircle2 size={15} /> Security education</span>
                 </div>
               </div>
 
-              <div className="awareness-hero-art">
-                <div className="awareness-hero-orbit"></div>
-                <ShieldCheck size={95} strokeWidth={1.1} />
+              <div className="overview-hero-visual">
+                <div className="overview-orbit orbit-one" />
+                <div className="overview-orbit orbit-two" />
+
+                <div className="overview-shield">
+                  <ShieldCheck size={104} strokeWidth={1.25} />
+                </div>
+
+                <div className="overview-floating-card floating-top">
+                  <span className="floating-icon">
+                    <LockKeyhole size={17} />
+                  </span>
+                  <div>
+                    <strong>Stay protected</strong>
+                    <small>Think. Verify. Act.</small>
+                  </div>
+                </div>
+
+                <div className="overview-floating-card floating-bottom">
+                  <span className="floating-icon">
+                    <Zap size={17} />
+                  </span>
+                  <div>
+                    <strong>Smart awareness</strong>
+                    <small>Make safer decisions</small>
+                  </div>
+                </div>
               </div>
+            </section>
+
+            {/* ACTIVITY SUMMARY */}
+            <div className="overview-stats">
+              <article className="overview-stat">
+                <div className="overview-stat-icon">
+                  <FileSearch size={21} />
+                </div>
+                <div>
+                  <span>Total Analyses</span>
+                  <strong>{history.length}</strong>
+                  <small>Saved to your account</small>
+                </div>
+              </article>
+
+              <article className="overview-stat">
+                <div className="overview-stat-icon banking">
+                  <Landmark size={21} />
+                </div>
+                <div>
+                  <span>Banking & Financial</span>
+                  <strong>{bankingCount}</strong>
+                  <small>Related saved activity</small>
+                </div>
+              </article>
+
+              <article className="overview-stat">
+                <div className="overview-stat-icon employment">
+                  <BriefcaseBusiness size={21} />
+                </div>
+                <div>
+                  <span>Employment & Recruitment</span>
+                  <strong>{employmentCount}</strong>
+                  <small>Related saved activity</small>
+                </div>
+              </article>
             </div>
 
-            <div className="awareness-heading">
-              <div>
-                <span className="section-kicker">
-                  KNOW THE WARNING SIGNS
-                </span>
-                <h2>Scams you should recognise.</h2>
-                <p>
-                  Three important areas of everyday digital safety.
-                </p>
+            {/* 02 - THE PROBLEM */}
+            <section className="overview-section">
+              <div className="overview-section-heading">
+                <div>
+                  <span className="overview-section-label">02 / THE PROBLEM</span>
+                  <h2>Digital threats are getting harder to spot.</h2>
+                  <p>
+                    A convincing message or familiar-looking link can
+                    hide a serious threat.
+                  </p>
+                </div>
               </div>
 
-              <div className="awareness-heading-icon">
-                <Lightbulb size={24} />
+              <div className="overview-threat-grid">
+                {threats.map((threat, index) => {
+                  const Icon = threat.icon;
+
+                  return (
+                    <motion.article
+                      className="overview-threat-card"
+                      key={threat.title}
+                      whileHover={{ y: -6 }}
+                      transition={{ duration: 0.2 }}
+                    >
+                      <div className="overview-card-top">
+                        <span>0{index + 1}</span>
+                        <Icon size={23} />
+                      </div>
+                      <h3>{threat.title}</h3>
+                      <p>{threat.text}</p>
+                      <div className="overview-card-line" />
+                    </motion.article>
+                  );
+                })}
               </div>
-            </div>
+            </section>
 
-            <div className="awareness-grid">
-              {awarenessCards.map((card, index) => {
-                const Icon = card.icon;
+            {/* 03 - OUR SOLUTIONS */}
+            <section className="overview-section">
+              <div className="overview-section-heading">
+                <div>
+                  <span className="overview-section-label">03 / OUR SOLUTIONS</span>
+                  <h2>Awareness backed by practical tools.</h2>
+                  <p>
+                    CyberShield combines analysis, verification and
+                    interactive learning in one place.
+                  </p>
+                </div>
+              </div>
 
-                return (
-                  <motion.article
-                    className="awareness-card"
-                    key={card.title}
-                    initial={{ opacity: 0, y: 18 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.1 }}
-                  >
-                    <div className="awareness-image-wrap">
-                      <img
-                        src={card.image}
-                        alt={card.category}
-                        loading="eager"
-                      />
+              <div className="overview-solution-grid">
+                <article className="overview-solution-card">
+                  <Search size={23} />
+                  <h3>Identify suspicious activity</h3>
+                  <p>Understand warning signs in messages and online content.</p>
+                </article>
 
-                      <span className="awareness-image-label">
-                        <Icon size={14} />
-                        {card.category}
-                      </span>
-                    </div>
+                <article className="overview-solution-card">
+                  <LockKeyhole size={23} />
+                  <h3>Verify before clicking</h3>
+                  <p>Check suspicious URLs before trusting unfamiliar websites.</p>
+                </article>
 
-                    <div className="awareness-card-body">
-                      <h3>{card.title}</h3>
-                      <p>{card.description}</p>
+                <article className="overview-solution-card">
+                  <ShieldAlert size={23} />
+                  <h3>Learn through simulation</h3>
+                  <p>Practice recognising common digital scam situations.</p>
+                </article>
 
-                      <button
-                        className="awareness-read-button"
-                        onClick={() =>
-                          setExpandedTip(
-                            expandedTip === index ? null : index
-                          )
-                        }
-                      >
-                        {expandedTip === index
-                          ? "Hide safety tips"
-                          : "Learn safety tips"}
+                <article className="overview-solution-card">
+                  <Bot size={23} />
+                  <h3>Get AI-powered guidance</h3>
+                  <p>Explore security questions and understand possible risks.</p>
+                </article>
+              </div>
+            </section>
 
-                        <ArrowRight
-                          size={16}
-                          className={
-                            expandedTip === index ? "arrow-turned" : ""
-                          }
-                        />
-                      </button>
+            {/* 04 - EXPLORE OUR TOOLS */}
+            <section className="overview-section">
+              <div className="overview-section-heading">
+                <div>
+                  <span className="overview-section-label">04 / EXPLORE OUR TOOLS</span>
+                  <h2>Your security toolkit.</h2>
+                  <p>
+                    Explore the features available inside CyberShield.
+                  </p>
+                </div>
 
-                      {expandedTip === index && (
-                        <motion.div
-                          className="awareness-expanded"
-                          initial={{ opacity: 0, height: 0 }}
-                          animate={{ opacity: 1, height: "auto" }}
-                        >
-                          {card.tips.map((tip) => (
-                            <div className="awareness-tip" key={tip}>
-                              <CheckCircle2 size={15} />
-                              <span>{tip}</span>
-                            </div>
-                          ))}
-                        </motion.div>
-                      )}
-                    </div>
-                  </motion.article>
-                );
-              })}
-            </div>
-
-            {/* WELCOME */}
-
-            <div className="dashboard-welcome">
-              <div>
-                <span className="dashboard-eyebrow">
-                  YOUR DIGITAL SAFETY WORKSPACE
-                </span>
-
-                <h1>
-                  Welcome back, <span>{name}</span>.
-                </h1>
-
-                <p>
-                  Understand the warning signs. Verify before you trust.
-                  Stay protected.
-                </p>
-
-                <button className="welcome-action" onClick={openTools}>
-                  Explore security tools
-                  <ArrowRight size={16} />
+                <button
+                  className="overview-text-button"
+                  onClick={openTools}
+                >
+                  Open workspace <ArrowUpRight size={16} />
                 </button>
               </div>
 
-              <div className="welcome-shield">
-                <ShieldCheck size={75} strokeWidth={1.2} />
+              <div className="overview-tools-grid">
+                {tools.map((tool) => {
+                  const Icon = tool.icon;
+
+                  return (
+                    <motion.button
+                      type="button"
+                      className="overview-tool-card"
+                      key={tool.id}
+                      onClick={openTools}
+                      whileHover={{ y: -5 }}
+                      transition={{ duration: 0.2 }}
+                    >
+                      <div className="overview-tool-top">
+                        <div className="overview-tool-icon">
+                          <Icon size={23} />
+                        </div>
+                        <span>{tool.number}</span>
+                      </div>
+
+                      <small>{tool.tag}</small>
+                      <h3>{tool.title}</h3>
+                      <p>{tool.description}</p>
+
+                      <div className="overview-tool-link">
+                        Explore tool <ArrowUpRight size={16} />
+                      </div>
+                    </motion.button>
+                  );
+                })}
               </div>
-            </div>
+            </section>
 
-            {/* STATISTICS */}
-
-            <div className="dashboard-stats">
-              <div className="stat-card">
-                <div className="stat-icon blue">
-                  <FileSearch size={21} />
-                </div>
-                <span>Total Analyses</span>
-                <h2>{history.length}</h2>
-                <small>Analyses saved to your account</small>
-              </div>
-
-              <div className="stat-card">
-                <div className="stat-icon green">
-                  <Landmark size={21} />
-                </div>
-                <span>Banking & Financial</span>
-                <h2>{bankingCount}</h2>
-                <small>Related saved activity</small>
-              </div>
-
-              <div className="stat-card">
-                <div className="stat-icon purple">
-                  <BriefcaseBusiness size={21} />
-                </div>
-                <span>Employment & Recruitment</span>
-                <h2>{employmentCount}</h2>
-                <small>Related saved activity</small>
-              </div>
-            </div>
-
-            {/* SECURITY DOMAINS */}
-
-            <div className="dashboard-section-heading">
-              <div>
-                <span className="section-kicker">
-                  OUR PROTECTION FOCUS
-                </span>
-                <h2>Two critical areas. One safer you.</h2>
-                <p>
-                  CyberShield focuses on scams people encounter in
-                  everyday life.
-                </p>
-              </div>
-            </div>
-
-            <div className="dashboard-domain-grid">
-              <article className="dashboard-domain-card">
-                <div className="domain-card-icon">
-                  <Landmark size={22} />
-                </div>
-
+            {/* 05 - HOW IT WORKS */}
+            <section className="overview-section">
+              <div className="overview-section-heading">
                 <div>
-                  <span>DOMAIN 01</span>
+                  <span className="overview-section-label">05 / HOW IT WORKS</span>
+                  <h2>Protection in four simple steps.</h2>
+                  <p>
+                    A straightforward process to help you make informed decisions.
+                  </p>
+                </div>
+              </div>
+
+              <div className="overview-steps">
+                <article className="overview-step">
+                  <span>01</span>
+                  <Search size={22} />
+                  <h3>Identify</h3>
+                  <p>Notice a suspicious message, link or opportunity.</p>
+                </article>
+
+                <article className="overview-step">
+                  <span>02</span>
+                  <FileSearch size={22} />
+                  <h3>Analyze</h3>
+                  <p>Use CyberShield tools to examine possible warning signs.</p>
+                </article>
+
+                <article className="overview-step">
+                  <span>03</span>
+                  <CheckCircle2 size={22} />
+                  <h3>Understand</h3>
+                  <p>Review the results and learn why something may be risky.</p>
+                </article>
+
+                <article className="overview-step">
+                  <span>04</span>
+                  <ShieldCheck size={22} />
+                  <h3>Act safely</h3>
+                  <p>Verify through trusted channels before taking action.</p>
+                </article>
+              </div>
+            </section>
+
+            {/* 06 - PROTECTION FOCUS */}
+            <section className="overview-section">
+              <div className="overview-section-heading">
+                <div>
+                  <span className="overview-section-label">06 / OUR PROTECTION FOCUS</span>
+                  <h2>Focused on two important areas.</h2>
+                  <p>
+                    CyberShield places special attention on common financial
+                    and recruitment-related threats.
+                  </p>
+                </div>
+              </div>
+
+              <div className="overview-focus-grid">
+                <article className="overview-focus-card banking-focus">
+                  <div className="overview-focus-icon">
+                    <Landmark size={27} />
+                  </div>
+                  <span>PROTECTION AREA 01</span>
                   <h3>Banking & Financial Security</h3>
                   <p>
-                    Recognise UPI fraud, fake bank alerts, OTP theft
-                    and payment scams.
+                    Build awareness of UPI fraud, fake bank alerts,
+                    payment requests, OTP theft and financial deception.
                   </p>
+                  <div className="overview-focus-tags">
+                    <span>UPI fraud</span>
+                    <span>OTP theft</span>
+                    <span>Fake alerts</span>
+                  </div>
+                </article>
 
-                  <button onClick={openTools}>
-                    Analyse suspicious messages
-                    <ArrowUpRight size={15} />
-                  </button>
-                </div>
-              </article>
-
-              <article className="dashboard-domain-card">
-                <div className="domain-card-icon employment">
-                  <BriefcaseBusiness size={22} />
-                </div>
-
-                <div>
-                  <span>DOMAIN 02</span>
+                <article className="overview-focus-card employment-focus">
+                  <div className="overview-focus-icon">
+                    <BriefcaseBusiness size={27} />
+                  </div>
+                  <span>PROTECTION AREA 02</span>
                   <h3>Employment & Recruitment Security</h3>
                   <p>
-                    Identify fake internships, job offers,
-                    recruitment messages and fee fraud.
+                    Recognise fake job offers, fraudulent internships,
+                    recruitment fees and misleading work-from-home opportunities.
                   </p>
+                  <div className="overview-focus-tags">
+                    <span>Fake jobs</span>
+                    <span>Internship scams</span>
+                    <span>Fee fraud</span>
+                  </div>
+                </article>
+              </div>
+            </section>
 
-                  <button onClick={openTools}>
-                    Verify suspicious offers
-                    <ArrowUpRight size={15} />
-                  </button>
-                </div>
-              </article>
-            </div>
-
-            {/* CHECKLIST */}
-
-            <div className="checklist-section">
-              <div className="checklist-header">
+            {/* 07 - SECURITY AWARENESS */}
+            <section className="overview-section">
+              <div className="overview-section-heading">
                 <div>
-                  <span className="section-kicker">
-                    YOUR DAILY SECURITY HABITS
-                  </span>
-
-                  <h2>The 6-point safety check.</h2>
-
+                  <span className="overview-section-label">07 / SECURITY AWARENESS</span>
+                  <h2>Small habits. Stronger protection.</h2>
                   <p>
-                    Build safer habits with these simple actions.
+                    Keep these practical safety reminders in mind every day.
                   </p>
                 </div>
+              </div>
 
-                <div className="checklist-progress">
-                  <strong>{checkedTips.length}/6</strong>
-                  <span>completed</span>
+              <div className="overview-awareness">
+                <div className="overview-awareness-intro">
+                  <div className="overview-awareness-art">
+                    <ShieldCheck size={62} strokeWidth={1.3} />
+                  </div>
+                  <h3>Pause before you respond.</h3>
+                  <p>
+                    Scammers often create urgency. Take a moment to verify
+                    the information before sharing details or making payments.
+                  </p>
+                  <button onClick={openTools}>
+                    Build your awareness <ArrowRight size={16} />
+                  </button>
+                </div>
+
+                <div className="overview-checklist">
+                  {safetyTips.map((tip, index) => (
+                    <button
+                      className={`overview-tip ${
+                        expandedTip === index ? "expanded" : ""
+                      }`}
+                      key={index}
+                      onClick={() =>
+                        setExpandedTip(
+                          expandedTip === index ? -1 : index
+                        )
+                      }
+                    >
+                      <span className="overview-tip-number">
+                        0{index + 1}
+                      </span>
+
+                      <span className="overview-tip-text">
+                        {tip}
+                      </span>
+
+                      <CheckCircle2 size={18} />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            {/* 08 - EMERGENCY HELP */}
+            <section className="overview-emergency">
+              <div className="overview-emergency-icon">
+                <ShieldAlert size={30} />
+              </div>
+
+              <div className="overview-emergency-content">
+                <span>08 / EMERGENCY HELP</span>
+                <h2>Think you've been scammed?</h2>
+                <p>
+                  If you have experienced a cyber financial fraud in India,
+                  report it immediately. Quick action can help limit further loss.
+                </p>
+
+                <div className="overview-emergency-actions">
+                  <a href="tel:1930" className="overview-helpline">
+                    <Smartphone size={18} />
+                    Call 1930
+                  </a>
+
+                  <a
+                    href="https://cybercrime.gov.in/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="overview-portal"
+                  >
+                    Report cybercrime <ExternalLink size={16} />
+                  </a>
                 </div>
               </div>
 
-              <div className="checklist-progress-track">
-                <div
-                  style={{
-                    width: `${(checkedTips.length / 6) * 100}%`,
-                  }}
-                />
+              <div className="overview-emergency-number">
+                <small>NATIONAL CYBER FRAUD HELPLINE</small>
+                <strong>1930</strong>
+                <span>India</span>
               </div>
-
-              <div className="checklist-items">
-                {safetyChecklist.map((tip, index) => (
-                  <button
-                    key={tip}
-                    className={`checklist-item ${
-                      checkedTips.includes(index) ? "checked" : ""
-                    }`}
-                    onClick={() => toggleChecklist(index)}
-                  >
-                    <span className="checklist-checkbox">
-                      {checkedTips.includes(index) && (
-                        <CheckCircle2 size={17} />
-                      )}
-                    </span>
-                    <span>{tip}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* EMERGENCY INFORMATION */}
-
-            <div className="emergency-banner">
-              <div className="emergency-icon">
-                <ShieldAlert size={26} />
-              </div>
-
-              <div>
-                <span>INDIA / CYBER FRAUD RESPONSE</span>
-                <h3>Suspect financial cyber fraud?</h3>
-                <p>
-                  Report financial cyber fraud through helpline 1930
-                  or the National Cyber Crime Reporting Portal.
-                </p>
-              </div>
-
-              <a
-                href="https://cybercrime.gov.in/"
-                target="_blank"
-                rel="noreferrer"
-              >
-                Report fraud
-                <ExternalLink size={15} />
-              </a>
-            </div>
+            </section>
 
             {/* RECENT ACTIVITY */}
+            <section className="overview-recent">
+              <div className="overview-section-heading">
+                <div>
+                  <span className="overview-section-label">YOUR WORKSPACE</span>
+                  <h2>Recent activity</h2>
+                  <p>Your latest saved CyberShield analyses.</p>
+                </div>
 
-            <div className="dashboard-section-heading recent-heading">
-              <div>
-                <span className="section-kicker">YOUR WORKSPACE</span>
-                <h2>Recent Activity</h2>
-                <p>Your latest CyberShield analyses.</p>
+                <button
+                  className="overview-text-button"
+                  onClick={openHistory}
+                >
+                  View all <ArrowUpRight size={16} />
+                </button>
               </div>
 
-              <button
-                onClick={() => setActiveTab("history")}
-                className="view-all-button"
-              >
-                View all
-                <ArrowUpRight size={16} />
-              </button>
-            </div>
-
-            <div className="activity-card">
-              {loading ? (
-                <div className="dashboard-empty">
-                  Loading your activity...
-                </div>
-              ) : history.length === 0 ? (
-                <div className="dashboard-empty">
-                  <Clock size={30} />
-                  <h3>No activity yet</h3>
-                  <p>
-                    Your completed banking and employment security
-                    analyses will appear here.
-                  </p>
-
-                  <button
-                    onClick={openTools}
-                    className="primary-dashboard-button"
-                  >
-                    Explore CyberShield
-                  </button>
-                </div>
-              ) : (
-                history.slice(0, 5).map((item) => (
-                  <div className="activity-row" key={item.id}>
-                    <div className="activity-icon">
-                      <ShieldCheck size={19} />
-                    </div>
-
-                    <div className="activity-info">
-                      <strong>
-                        {item.analysis_type || "Security analysis"}
-                      </strong>
-                      <span>
-                        {item.input_text || "Analysis completed"}
-                      </span>
-                    </div>
-
-                    <time>
-                      {new Date(item.created_at).toLocaleDateString()}
-                    </time>
+              <div className="activity-card">
+                {loading ? (
+                  <div className="dashboard-empty">
+                    Loading your activity...
                   </div>
-                ))
-              )}
-            </div>
+                ) : history.length === 0 ? (
+                  <div className="dashboard-empty">
+                    <Clock size={30} />
+                    <h3>No activity yet</h3>
+                    <p>
+                      Your completed analyses will appear here.
+                    </p>
+                    <button
+                      onClick={openTools}
+                      className="primary-dashboard-button"
+                    >
+                      Explore CyberShield
+                    </button>
+                  </div>
+                ) : (
+                  history.slice(0, 5).map((item) => (
+                    <div className="activity-row" key={item.id}>
+                      <div className="activity-icon">
+                        <ShieldCheck size={19} />
+                      </div>
+
+                      <div className="activity-info">
+                        <strong>
+                          {item.analysis_type || "Security analysis"}
+                        </strong>
+                        <span>
+                          {item.input_text || "Analysis completed"}
+                        </span>
+                      </div>
+
+                      <time>
+                        {new Date(item.created_at).toLocaleDateString()}
+                      </time>
+                    </div>
+                  ))
+                )}
+              </div>
+            </section>
           </motion.section>
         )}
 
-        {/* HISTORY */}
-
+        {/* ANALYSIS HISTORY */}
         {activeTab === "history" && (
           <section className="dashboard-content">
             <div className="history-intro">
-              <span className="section-kicker">
-                YOUR SECURITY RECORD
-              </span>
-
               <h1>Your Analysis History</h1>
-
               <p>
-                Review your previously recorded banking and
-                employment security analyses.
+                Review your previously recorded banking and employment
+                security analyses.
               </p>
             </div>
 
@@ -699,6 +835,12 @@ export default function Dashboard({ user }) {
                   <History size={32} />
                   <h3>No analysis history</h3>
                   <p>Your completed analyses will appear here.</p>
+                  <button
+                    onClick={openTools}
+                    className="primary-dashboard-button"
+                  >
+                    Explore CyberShield
+                  </button>
                 </div>
               ) : (
                 history.map((item) => (
@@ -711,7 +853,6 @@ export default function Dashboard({ user }) {
                       <strong>
                         {item.analysis_type || "Security analysis"}
                       </strong>
-
                       <span>
                         {item.input_text || "Analysis completed"}
                       </span>
@@ -735,8 +876,7 @@ export default function Dashboard({ user }) {
           </section>
         )}
 
-        {/* TOOLS */}
-
+        {/* EXISTING CYBERSHIELD TOOLS */}
         {activeTab === "tools" && (
           <section className="dashboard-tools">
             <App />

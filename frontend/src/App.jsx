@@ -1,5 +1,12 @@
 import { useState } from "react";
-import { motion } from "framer-motion";
+import {
+  motion,
+  MotionConfig,
+  useMotionValue,
+  useReducedMotion,
+  useSpring,
+  useTransform,
+} from "framer-motion";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import Assistant from "./Assistant";
@@ -173,8 +180,15 @@ const scenarios = [
 
 // ---------------- MAIN APP ----------------
 
-function App() {
-  const [activeTool, setActiveTool] = useState("home");
+const TOOL_IDS = ["home", "scam", "url", "simulator", "academy", "assistant"];
+
+// `activeTool` / `onToolChange` are optional. When the Dashboard passes them,
+// its sidebar and this component share one source of truth for the open tool.
+// Without them, App keeps its own internal state exactly as before.
+function App({ activeTool: controlledTool, onToolChange } = {}) {
+  const [localTool, setLocalTool] = useState("home");
+  const requestedTool = controlledTool ?? localTool;
+  const activeTool = TOOL_IDS.includes(requestedTool) ? requestedTool : "home";
   const [mobileMenu, setMobileMenu] = useState(false);
 
   const [scamText, setScamText] = useState("");
@@ -193,7 +207,11 @@ function App() {
   const [score, setScore] = useState(0);
 
   const navigate = (tool) => {
-    setActiveTool(tool);
+    if (onToolChange) {
+      onToolChange(tool);
+    } else {
+      setLocalTool(tool);
+    }
     setMobileMenu(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -802,7 +820,37 @@ function HomePage({ navigate }) {
     },
   ];
 
+  // Pointer-driven 3D tilt for the hero heading (mouse only).
+  const reduceMotion = useReducedMotion();
+  const pointerX = useMotionValue(0);
+  const pointerY = useMotionValue(0);
+  const spring = { stiffness: 150, damping: 18 };
+  const rotateX = useSpring(useTransform(pointerY, [-0.5, 0.5], [8, -8]), spring);
+  const rotateY = useSpring(useTransform(pointerX, [-0.5, 0.5], [-10, 10]), spring);
+
+  function tiltTitle(event) {
+    if (reduceMotion || event.pointerType !== "mouse") return;
+
+    const box = event.currentTarget.getBoundingClientRect();
+    pointerX.set((event.clientX - box.left) / box.width - 0.5);
+    pointerY.set((event.clientY - box.top) / box.height - 0.5);
+  }
+
+  function resetTilt() {
+    pointerX.set(0);
+    pointerY.set(0);
+  }
+
+  // Draws the accent line under a section heading when it scrolls into view.
+  const underline = {
+    initial: reduceMotion ? false : { "--underline": 0 },
+    whileInView: { "--underline": 1 },
+    viewport: { once: true, amount: 0.8 },
+    transition: { duration: 0.9, delay: 0.15, ease: "easeOut" },
+  };
+
   return (
+    <MotionConfig reducedMotion="user">
     <div className="home-page">
       <section className="home-hero">
         <div className="hero-glow hero-glow-one" />
@@ -818,15 +866,22 @@ function HomePage({ navigate }) {
             AI-POWERED DIGITAL PROTECTION
           </motion.div>
 
-          <motion.h1
-            initial={{ opacity: 0, y: 22 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
+          <div
+            className="hero-title-stage"
+            onPointerMove={tiltTitle}
+            onPointerLeave={resetTilt}
           >
-            Think before
-            <br />
-            you <span>trust.</span>
-          </motion.h1>
+            <motion.h1
+              initial={{ opacity: 0, y: 22 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6 }}
+              style={{ rotateX, rotateY, transformPerspective: 900 }}
+            >
+              Think before
+              <br />
+              you <span>trust.</span>
+            </motion.h1>
+          </div>
 
           <motion.p
             className="hero-description"
@@ -919,11 +974,11 @@ function HomePage({ navigate }) {
       <section className="home-intro section-container">
         <div className="intro-heading">
           <span className="section-eyebrow">THE PROBLEM</span>
-          <h2>
+          <motion.h2 {...underline}>
             Digital scams are evolving.
             <br />
             <span>Awareness is your first defence.</span>
-          </h2>
+          </motion.h2>
         </div>
 
         <div className="intro-description">
@@ -941,7 +996,7 @@ function HomePage({ navigate }) {
         <div className="section-heading">
           <div>
             <span className="section-eyebrow">OUR FOCUS</span>
-            <h2>Protection where it matters.</h2>
+            <motion.h2 {...underline}>Protection where it matters.</motion.h2>
           </div>
 
           <p>
@@ -1003,7 +1058,7 @@ function HomePage({ navigate }) {
         <div className="section-heading">
           <div>
             <span className="section-eyebrow">HOW IT WORKS</span>
-            <h2>Clarity in three steps.</h2>
+            <motion.h2 {...underline}>Clarity in three steps.</motion.h2>
           </div>
         </div>
 
@@ -1032,7 +1087,7 @@ function HomePage({ navigate }) {
         <div className="section-heading">
           <div>
             <span className="section-eyebrow">THE CYBERSHIELD TOOLKIT</span>
-            <h2>Everything starts with awareness.</h2>
+            <motion.h2 {...underline}>Everything starts with awareness.</motion.h2>
           </div>
 
           <p>
@@ -1099,6 +1154,7 @@ function HomePage({ navigate }) {
         </div>
       </section>
     </div>
+    </MotionConfig>
   );
 }
 
